@@ -17,14 +17,14 @@ const pct=n=>n==null?'—':(n>=0?'+':'')+n.toFixed(2)+'%';
 const color=n=>n>=0?'#20cb78':'#ff6868';
 const statCards=[...document.querySelectorAll('.stat-card')];
 function setStat(i,value,caption){const card=statCards[i];if(!card)return;card.querySelector('strong').textContent=value;card.querySelector('span').textContent=caption}
-let allCoins=[],currentPage=1,pageSize=25,sortBy='market_cap_desc',lastLoaded=0;
-const area=document.getElementById('projectLiveList');
+let allCoins=[],currentPage=1,pageSize=25,sortBy='market_cap',lastLoaded=0;
 function renderCoins(coins){
  const homeRows=[...document.querySelectorAll('.top-crypto .coin-row')];
  coins.slice(0,5).forEach((coin,i)=>{const row=homeRows[i];if(!row)return;const name=row.querySelector('strong');name.textContent='';name.append(document.createTextNode(coin.name+' '));const ticker=document.createElement('small');ticker.textContent=coin.symbol.toUpperCase();name.append(ticker);const value=row.querySelector('.coin-value');value.textContent=money(coin.current_price);value.title='24h change: '+pct(coin.price_change_percentage_24h);value.style.color=color(coin.price_change_percentage_24h||0)});
  drawExplorer();
 }
 function drawExplorer(){
+ const area=document.getElementById('projectLiveList');
  if(!area)return;
  const filter=document.getElementById('projectFilter')?.value.trim().toLowerCase()||'';
  let filtered=allCoins.filter(c=>(c.name+' '+c.symbol).toLowerCase().includes(filter));

@@ -84,7 +84,7 @@ $('projectForm').addEventListener('submit', async e => {
     website_url:$('projectWebsite').value.trim() || null,
     chain:$('projectChain').value.trim() || null,
     description:$('projectDescription').value.trim() || null,
-    status:$('projectStatus').value,
+    status:'draft',
     created_by:currentUser.id
   };
   const {error}=await supabase.from('projects').insert(payload);

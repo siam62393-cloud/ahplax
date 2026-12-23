@@ -48,3 +48,14 @@ button:disabled{cursor:not-allowed}
 .footer-links a{color:#c47a45;text-decoration:underline;text-underline-offset:3px}
 .periods .data-caption{font-size:10px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Local watchlist and market comparison */
+.asset-actions{display:flex;gap:6px;align-items:center}
+.asset-actions button,.outline-link{border:1px solid #514033;background:#292522;color:#e6d3bd;border-radius:7px;padding:7px 9px;font-size:10px;white-space:nowrap;cursor:pointer}
+.asset-actions button:disabled{opacity:.35}
+.saved-row{padding:12px;border-bottom:1px solid #33281e;color:#e6d3bd}
+.compare-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.compare-card{background:#171411;border:1px solid #514033;border-radius:9px;padding:14px}
+.compare-card strong{color:#e6a575}
+.compare-card p{font-size:12px;color:#b9b1a9}
+@media(max-width:700px){.asset-actions{grid-column:2/4;flex-wrap:wrap}.compare-grid{grid-template-columns:1fr}}

@@ -20,7 +20,7 @@ AhplaX is a responsive crypto trust-intelligence and research platform prototype
 
 This is still a front-end prototype. It does **not** yet include:
 
-- A database or backend.
+- A connected database or backend (a starter Supabase schema is now included, but has not been applied to a live project).
 - User accounts, secure sign-in, saved watchlists, or notifications.
 - An authenticated admin dashboard or content-management workflow.
 - Historical market charts.
@@ -67,6 +67,16 @@ No API key is embedded in the public frontend. If a key is introduced later, req
 | Documentation | 15% |
 
 These weights are a draft proposal, not a validated rating methodology. They must be tested, documented, and approved before any live scoring begins. Until then, projects should remain **Not assessed**.
+
+## Database foundation
+
+A starter Supabase/PostgreSQL migration is available at `supabase/migrations/0001_initial_schema.sql`. It defines projects, evidence sources, assessment versions, score dimensions, risk findings, profiles, role checks, and row-level security policies. Supporting documents are in `docs/`:
+
+- `RESEARCH_METHODOLOGY.md` — draft evidence-first assessment process and proposed dimensions.
+- `SECURITY.md` — authentication, role, secret-management, and RLS guardrails.
+- `ROADMAP.md` — phased delivery plan.
+
+**Important:** these files are repository assets only. No Supabase project is connected, the migration has not been applied, and no admin dashboard or live trust-score workflow exists yet.
 
 ## Security and deployment notes
 

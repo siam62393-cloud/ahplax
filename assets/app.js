@@ -76,7 +76,7 @@ async function loadMarket(){
   if(status)status.textContent='Live · 100 assets';
   if(marketStatus)marketStatus.textContent='Live market data · Updated '+new Date().toLocaleTimeString();
   let stamp=document.getElementById('marketStamp');if(!stamp){stamp=document.createElement('p');stamp.id='marketStamp';stamp.className='data-caption';document.querySelector('.market-stats')?.after(stamp)}
-  stamp.textContent='Source: CoinGecko · Last refreshed '+new Date(lastLoaded).toLocaleTimeString()+' · Market data may be delayed. <https://www.coingecko.com/>'.replace('<','').replace('>','');
+  stamp.replaceChildren(document.createTextNode('Source: '));const sourceLink=document.createElement('a');sourceLink.href='https://www.coingecko.com/';sourceLink.target='_blank';sourceLink.rel='noopener noreferrer';sourceLink.textContent='CoinGecko';sourceLink.style.color='#c47a45';stamp.append(sourceLink,document.createTextNode(' · Last refreshed '+new Date(lastLoaded).toLocaleTimeString()+' · Market data may be delayed.'));
   document.getElementById('marketError')?.remove();
  }catch(err){
   if(status)status.textContent='Market feed unavailable';

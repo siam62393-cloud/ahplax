@@ -11,6 +11,8 @@ AhplaX is a responsive crypto trust-intelligence and research platform prototype
 - Search by coin name or ticker.
 - Sort by market capitalization, price, 24-hour volume, and 24-hour change.
 - Paginated explorer (25 assets per page).
+- Local browser watchlist with save/remove controls (no account sync).
+- Side-by-side comparison for up to four market assets.
 - Global market capitalization, reported 24-hour volume, BTC dominance, and active-asset count.
 - Market feed refreshes periodically; the page reports when data cannot be loaded.
 - Research sections for Trust Intelligence, Risk Analysis, Tokenomics, Security & Audit, Research, Education, and Insights.

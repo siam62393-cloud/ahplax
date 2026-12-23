@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const sidebar=document.getElementById('sidebar'),overlay=document.getElementById('overlay'),toggle=document.getElementById('menuToggle');
-const labels={dashboard:'Dashboard',explore:'Explore Projects',trust:'Trust Intelligence',risk:'Risk Analysis',tokenomics:'Tokenomics',security:'Security & Audit',research:'Research',academy:'Alpha Academy',insights:'News & Insights',settings:'Settings',about:'About AhplaX',privacy:'Privacy Notice',terms:'Terms & Disclaimer'};
+const labels={compare:'Compare Projects',watchlist:'Watchlist',dashboard:'Dashboard',explore:'Explore Projects',trust:'Trust Intelligence',risk:'Risk Analysis',tokenomics:'Tokenomics',security:'Security & Audit',research:'Research',academy:'Alpha Academy',insights:'News & Insights',settings:'Settings',about:'About AhplaX',privacy:'Privacy Notice',terms:'Terms & Disclaimer'};
 const pages=[...document.querySelectorAll('.page')],links=[...document.querySelectorAll('[data-page]')];
 function closeMenu(){sidebar.classList.remove('open');overlay.classList.remove('show')}
 function go(id){if(!labels[id])return;pages.forEach(p=>p.classList.toggle('active',p.id===id));links.forEach(a=>a.classList.toggle('active',a.dataset.page===id));history.replaceState(null,'','#'+id);closeMenu();window.scrollTo({top:0,behavior:'smooth'})}
@@ -18,6 +18,14 @@ const color=n=>n>=0?'#20cb78':'#ff6868';
 const statCards=[...document.querySelectorAll('.stat-card')];
 function setStat(i,value,caption){const card=statCards[i];if(!card)return;card.querySelector('strong').textContent=value;card.querySelector('span').textContent=caption}
 let allCoins=[],currentPage=1,pageSize=25,sortBy='market_cap',lastLoaded=0;
+const savedRead=(key)=>{try{return JSON.parse(localStorage.getItem(key)||'[]')}catch{return []}};
+let watchIds=savedRead('ahplax_watchlist'),compareIds=savedRead('ahplax_compare');
+const saveLocal=()=>{try{localStorage.setItem('ahplax_watchlist',JSON.stringify(watchIds));localStorage.setItem('ahplax_compare',JSON.stringify(compareIds))}catch{}};
+function renderSaved(){
+ const watch=document.getElementById('watchlistList'),compare=document.getElementById('compareList');
+ if(watch){watch.replaceChildren();const items=allCoins.filter(c=>watchIds.includes(c.id));if(!items.length)watch.textContent='No saved assets yet. Open Explore Projects and tap ☆ Watch.';items.forEach(c=>{const row=document.createElement('div');row.className='saved-row';row.textContent=c.name+' ('+c.symbol.toUpperCase()+') · '+money(c.current_price);watch.append(row)})}
+ if(compare){compare.replaceChildren();const items=allCoins.filter(c=>compareIds.includes(c.id));if(!items.length)compare.textContent='Choose assets from Explore Projects and tap Compare to add them here.';else{const table=document.createElement('div');table.className='compare-grid';items.forEach(c=>{const card=document.createElement('div');card.className='compare-card';const title=document.createElement('strong');title.textContent=c.name+' ('+c.symbol.toUpperCase()+')';card.append(title);[['Price',money(c.current_price)],['24h change',pct(c.price_change_percentage_24h)],['Market cap',compact(c.market_cap)],['24h volume',compact(c.total_volume)],['Market rank',c.market_cap_rank||'—']].forEach(([k,v])=>{const line=document.createElement('p');line.textContent=k+': '+v;card.append(line)});table.append(card)});compare.append(table)}}
+}
 function renderCoins(coins){
  const homeRows=[...document.querySelectorAll('.top-crypto .coin-row')];
  coins.slice(0,5).forEach((coin,i)=>{const row=homeRows[i];if(!row)return;const name=row.querySelector('strong');name.textContent='';name.append(document.createTextNode(coin.name+' '));const ticker=document.createElement('small');ticker.textContent=coin.symbol.toUpperCase();name.append(ticker);const value=row.querySelector('.coin-value');value.textContent=money(coin.current_price);value.title='24h change: '+pct(coin.price_change_percentage_24h);value.style.color=color(coin.price_change_percentage_24h||0)});
@@ -41,7 +49,11 @@ function drawExplorer(){
   const move=document.createElement('span');move.textContent=pct(coin.price_change_percentage_24h);move.style.color=color(coin.price_change_percentage_24h||0);
   const cap=document.createElement('small');cap.textContent='MCap '+compact(coin.market_cap);
   const volume=document.createElement('small');volume.textContent='Vol '+compact(coin.total_volume);
-  details.append(price,move,cap,volume);row.append(rank,img,name,details);area.append(row);
+  details.append(price,move,cap,volume);
+  const actions=document.createElement('div');actions.className='asset-actions';
+  const watchBtn=document.createElement('button');watchBtn.type='button';watchBtn.textContent=watchIds.includes(coin.id)?'★ Saved':'☆ Watch';watchBtn.setAttribute('aria-label','Toggle '+coin.name+' watchlist');watchBtn.addEventListener('click',()=>{watchIds=watchIds.includes(coin.id)?watchIds.filter(x=>x!==coin.id):[...watchIds,coin.id];saveLocal();renderSaved();drawExplorer()});
+  const compareBtn=document.createElement('button');compareBtn.type='button';compareBtn.textContent=compareIds.includes(coin.id)?'✓ Added':'⇄ Compare';compareBtn.disabled=!compareIds.includes(coin.id)&&compareIds.length>=4;compareBtn.title='Compare up to four assets';compareBtn.addEventListener('click',()=>{compareIds=compareIds.includes(coin.id)?compareIds.filter(x=>x!==coin.id):[...compareIds,coin.id];saveLocal();renderSaved();drawExplorer()});
+  actions.append(watchBtn,compareBtn);row.append(rank,img,name,details,actions);area.append(row);
  });
  const info=document.getElementById('explorerPageInfo');if(info)info.textContent=filtered.length?('Showing '+(start+1)+'–'+Math.min(start+pageSize,filtered.length)+' of '+filtered.length+' assets'):'No matching assets found.';
  const prev=document.getElementById('explorerPrev'),next=document.getElementById('explorerNext');if(prev)prev.disabled=currentPage===1;if(next)next.disabled=currentPage>=pagesCount;
@@ -55,6 +67,8 @@ document.getElementById('projectFilter')?.addEventListener('input',()=>{currentP
 document.getElementById('coinSort')?.addEventListener('change',e=>{sortBy=e.target.value;currentPage=1;drawExplorer()});
 document.getElementById('explorerPrev')?.addEventListener('click',()=>{currentPage=Math.max(1,currentPage-1);drawExplorer()});
 document.getElementById('explorerNext')?.addEventListener('click',()=>{currentPage++;drawExplorer()});
+document.getElementById('clearCompare')?.addEventListener('click',()=>{compareIds=[];saveLocal();renderSaved();drawExplorer()});
+document.getElementById('clearWatchlist')?.addEventListener('click',()=>{watchIds=[];saveLocal();renderSaved();drawExplorer()});
 function search(v){const q=v.trim().toLowerCase();if(!q)return;const match=Object.entries(labels).find(([id,label])=>id.includes(q)||label.toLowerCase().includes(q));if(match){go(match[0]);return}go('explore');const input=document.getElementById('projectFilter');if(input){input.value=v;currentPage=1;drawExplorer()}}
 ['searchInput','mobileSearch'].forEach(id=>document.getElementById(id)?.addEventListener('keydown',e=>{if(e.key==='Enter')search(e.target.value)}));
 async function loadMarket(){
@@ -67,7 +81,7 @@ async function loadMarket(){
   if(!gr.ok||!cr.ok)throw new Error('HTTP '+(!gr.ok?gr.status:cr.status));
   const gj=await gr.json(),coins=await cr.json(),g=gj.data;
   if(!Array.isArray(coins)||!coins.length)throw new Error('No market data returned');
-  allCoins=coins;lastLoaded=Date.now();
+  allCoins=coins;lastLoaded=Date.now();renderSaved();
   setStat(0,compact(g.total_market_cap.usd),'Global crypto market cap');
   setStat(1,compact(g.total_volume.usd),'24-hour reported volume');
   setStat(2,g.market_cap_percentage.btc.toFixed(2)+'%','Bitcoin market share');

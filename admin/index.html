@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#111111">
+<title>Admin · AhplaX</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/admin.css">
+</head>
+<body>
+<main class="admin-shell">
+<header class="admin-top"><a class="brand" href="../"><span class="brand-mark">A</span><span><b>AHPLAX</b><small>ADMIN CONSOLE</small></span></a><a class="back-link" href="../">← Public website</a></header>
+<section id="setupNotice" class="notice" hidden><b>Admin setup required</b><p id="setupText">Connect the Supabase project and apply the database migration before signing in.</p><a href="../docs/ADMIN_SETUP.md">Open setup guide →</a></section>
+<section id="loginPanel" class="login-card" hidden>
+<p class="eyebrow">RESTRICTED ACCESS</p><h1>Admin sign in</h1><p class="muted">Sign in with the administrator account created in Supabase.</p>
+<form id="loginForm"><label>Email<input id="email" type="email" autocomplete="username" required></label><label>Password<input id="password" type="password" autocomplete="current-password" required></label><button class="primary" type="submit">Sign in securely</button><p id="loginMessage" class="message" role="status"></p></form>
+<p class="fine">Access is checked against the database role. A valid account without the <code>admin</code> role cannot open this console.</p>
+</section>
+<section id="deniedPanel" class="login-card" hidden><p class="eyebrow">ACCESS RESTRICTED</p><h1>Admin access required</h1><p id="deniedText" class="muted">This account does not have administrator permissions.</p><button id="deniedSignout" class="secondary">Sign out</button></section>
+<section id="dashboardPanel" hidden>
+<div class="welcome"><div><p class="eyebrow">AHPLAX CONTROL CENTER</p><h1>Admin Dashboard</h1><p class="muted">Manage research records. Public visitors only see explicitly published content.</p></div><button id="signout" class="secondary">Sign out</button></div>
+<div class="stats"><article><span>Projects</span><b id="projectCount">—</b></article><article><span>Draft projects</span><b id="draftCount">—</b></article><article><span>Published projects</span><b id="publishedCount">—</b></article></div>
+<div class="workspace">
+<section class="panel"><div class="panel-head"><div><p class="eyebrow">PROJECT DIRECTORY</p><h2>Add a project</h2></div></div>
+<form id="projectForm" class="project-form">
+<label>Project name<input id="projectName" maxlength="100" required placeholder="e.g. Example Protocol"></label>
+<label>Slug<input id="projectSlug" maxlength="100" required pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="example-protocol"></label>
+<label>Ticker<input id="projectTicker" maxlength="20" placeholder="TOKEN"></label>
+<label>Website URL<input id="projectWebsite" type="url" placeholder="https://example.org"></label>
+<label>Blockchain / network<input id="projectChain" maxlength="80" placeholder="Ethereum"></label>
+<label class="wide">Description<textarea id="projectDescription" maxlength="2000" rows="3" placeholder="Evidence-based neutral description."></textarea></label>
+<label>Status<select id="projectStatus"><option value="draft">Draft (private)</option><option value="published">Published (public)</option></select></label>
+<div class="wide"><button class="primary" type="submit">Save project</button><p id="projectMessage" class="message" role="status"></p></div>
+</form></section>
+<section class="panel"><div class="panel-head"><div><p class="eyebrow">RESEARCH RECORDS</p><h2>Projects</h2></div><button id="refreshProjects" class="secondary">Refresh</button></div><div id="projectsList" class="project-list"><p class="muted">Loading projects…</p></div></section>
+</div>
+<div class="notice subdued"><b>Research integrity</b><p>Do not publish a Trust Score without reviewed evidence, a documented methodology version, reviewer details, source links and a verification date. Market metrics are not trust ratings. Missing evidence is not proof of fraud.</p></div>
+</section>
+<footer>AHPLAX · Research Beyond The Market. <span>Restricted administrative interface · v1</span></footer>
+</main>
+<script type="module" src="../assets/admin.js"></script>
+</body></html>

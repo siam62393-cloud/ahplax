@@ -2,6 +2,8 @@
 
 ## Available in the current front-end prototype
 - Responsive dashboard and mobile navigation.
+- Branded GitHub Pages 404 page.
+- GitHub Actions checks for JavaScript syntax and required site files before deployment.
 - CoinGecko market overview and Top 100 explorer.
 - Search, sorting and pagination.
 - Browser-local watchlist: users can save and remove assets on the current device.

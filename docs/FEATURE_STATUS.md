@@ -14,8 +14,8 @@
 - Account-based watchlist sync and alerts.
 - Project profiles backed by independently reviewed research.
 - Live Trust Intelligence scores and risk ratings.
-- Evidence submission, reviewer workflow and audit history UI.
-- Supabase connection, authentication and secure admin dashboard.
+- Evidence submission, reviewer workflow, assessment editor and audit history UI.
+- Connected Supabase project, live authentication configuration and independently security-tested admin dashboard (the code scaffold exists but is not configured).
 - PDF report generation, developer API and academy course delivery.
 
 ## Data integrity rules

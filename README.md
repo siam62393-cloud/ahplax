@@ -24,7 +24,7 @@ This is still a front-end prototype. It does **not** yet include:
 
 - A connected database or backend (a starter Supabase schema is now included, but has not been applied to a live project).
 - User accounts, secure sign-in, cross-device watchlist sync, or notifications. The current watchlist is browser-local only.
-- An authenticated admin dashboard or content-management workflow.
+- A fully configured admin dashboard until a Supabase project is connected and configured. An initial role-guarded admin MVP is now present at `/admin/` and supports project creation/listing after setup.
 - Historical market charts.
 - Independently researched project assessments or published Trust Scores.
 - Automated on-chain security verification.
@@ -72,7 +72,7 @@ These weights are a draft proposal, not a validated rating methodology. They mus
 
 ## Database foundation
 
-A starter Supabase/PostgreSQL migration is available at `supabase/migrations/0001_initial_schema.sql`. It defines projects, evidence sources, assessment versions, score dimensions, risk findings, profiles, role checks, and row-level security policies. Supporting documents are in `docs/`:
+A starter Supabase/PostgreSQL migration is available at `supabase/migrations/0001_initial_schema.sql`. An initial Supabase Auth + role-guarded admin MVP is available at `/admin/` (project list/create only after configuration). See `docs/ADMIN_SETUP.md` for setup steps. It defines projects, evidence sources, assessment versions, score dimensions, risk findings, profiles, role checks, and row-level security policies. Supporting documents are in `docs/`:
 
 - `RESEARCH_METHODOLOGY.md` — draft evidence-first assessment process and proposed dimensions.
 - `SECURITY.md` — authentication, role, secret-management, and RLS guardrails.
@@ -94,7 +94,7 @@ A starter Supabase/PostgreSQL migration is available at `supabase/migrations/000
 1. Validate and publish the assessment methodology.
 2. Build sourced project profiles and evidence records.
 3. Add a database-backed research workflow.
-4. Implement a secure admin dashboard with role-based access.
+4. Complete and security-test the admin dashboard, evidence workflow, assessment editor and audit trail.
 5. Add historical market data and charts with source attribution.
 6. Test accessibility, security, and responsive behavior.
 

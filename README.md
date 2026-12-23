@@ -23,7 +23,7 @@ AhplaX is a responsive crypto trust-intelligence and research platform prototype
 This is still a front-end prototype. It does **not** yet include:
 
 - A connected database or backend (a starter Supabase schema is now included, but has not been applied to a live project).
-- User accounts, secure sign-in, saved watchlists, or notifications.
+- User accounts, secure sign-in, cross-device watchlist sync, or notifications. The current watchlist is browser-local only.
 - An authenticated admin dashboard or content-management workflow.
 - Historical market charts.
 - Independently researched project assessments or published Trust Scores.
@@ -77,6 +77,8 @@ A starter Supabase/PostgreSQL migration is available at `supabase/migrations/000
 - `RESEARCH_METHODOLOGY.md` — draft evidence-first assessment process and proposed dimensions.
 - `SECURITY.md` — authentication, role, secret-management, and RLS guardrails.
 - `ROADMAP.md` — phased delivery plan.
+- `FEATURE_STATUS.md` — implemented features, limitations, and data-integrity rules.
+- `DEPLOYMENT.md` — GitHub Pages workflow setup and verification.
 
 **Important:** these files are repository assets only. No Supabase project is connected, the migration has not been applied, and no admin dashboard or live trust-score workflow exists yet.
 
@@ -85,7 +87,7 @@ A starter Supabase/PostgreSQL migration is available at `supabase/migrations/000
 - Keep the repository free of passwords, tokens, private keys, and API secrets.
 - Do not add an admin interface until authentication, authorization, input validation, audit logging, and server-side data protection are implemented.
 - Review dependencies and test the site on desktop and mobile before public launch.
-- GitHub Pages setup: open **Settings → Pages**, choose **Deploy from a branch**, select `main` and `/(root)`, then save. The Pages settings page is the source of truth for the published URL and deployment status.
+- GitHub Pages: set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. The `.github/workflows/pages.yml` workflow validates and deploys on pushes to `main`. See `docs/DEPLOYMENT.md` for details. Deployment is not confirmed until the Actions run succeeds.
 
 ## Roadmap
 

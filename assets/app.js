@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const sidebar=document.getElementById('sidebar'),overlay=document.getElementById('overlay'),toggle=document.getElementById('menuToggle');
-const labels={dashboard:'Dashboard',explore:'Explore Projects',trust:'Trust Intelligence',risk:'Risk Analysis',tokenomics:'Tokenomics',security:'Security & Audit',research:'Research',academy:'Alpha Academy',insights:'News & Insights',settings:'Settings',about:'About AhplaX'};
+const labels={dashboard:'Dashboard',explore:'Explore Projects',trust:'Trust Intelligence',risk:'Risk Analysis',tokenomics:'Tokenomics',security:'Security & Audit',research:'Research',academy:'Alpha Academy',insights:'News & Insights',settings:'Settings',about:'About AhplaX',privacy:'Privacy Notice',terms:'Terms & Disclaimer'};
 const pages=[...document.querySelectorAll('.page')],links=[...document.querySelectorAll('[data-page]')];
 function closeMenu(){sidebar.classList.remove('open');overlay.classList.remove('show')}
 function go(id){if(!labels[id])return;pages.forEach(p=>p.classList.toggle('active',p.id===id));links.forEach(a=>a.classList.toggle('active',a.dataset.page===id));history.replaceState(null,'','#'+id);closeMenu();window.scrollTo({top:0,behavior:'smooth'})}
@@ -73,7 +73,7 @@ async function loadMarket(){
   setStat(2,g.market_cap_percentage.btc.toFixed(2)+'%','Bitcoin market share');
   setStat(3,new Intl.NumberFormat('en-US').format(g.active_cryptocurrencies),'Active cryptocurrencies');
   renderCoins(coins);
-  if(status)status.textContent='Live · 100 assets';
+  if(status)status.textContent='Live · '+coins.length+' assets';
   if(marketStatus)marketStatus.textContent='Live market data · Updated '+new Date().toLocaleTimeString();
   let stamp=document.getElementById('marketStamp');if(!stamp){stamp=document.createElement('p');stamp.id='marketStamp';stamp.className='data-caption';document.querySelector('.market-stats')?.after(stamp)}
   stamp.replaceChildren(document.createTextNode('Source: '));const sourceLink=document.createElement('a');sourceLink.href='https://www.coingecko.com/';sourceLink.target='_blank';sourceLink.rel='noopener noreferrer';sourceLink.textContent='CoinGecko';sourceLink.style.color='#c47a45';stamp.append(sourceLink,document.createTextNode(' · Last refreshed '+new Date(lastLoaded).toLocaleTimeString()+' · Market data may be delayed.'));

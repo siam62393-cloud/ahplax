@@ -2,41 +2,60 @@
 
 **Built in Bangladesh, Designed for the World.**
 
-AhplaX is a responsive, front-end prototype for a crypto trust-intelligence and research platform. The interface uses the Obsidian + Copper visual system and adapts to desktop and mobile screens.
+AhplaX is a responsive crypto trust-intelligence and research platform prototype. The visual system is **Obsidian + Copper**.
 
-## Current status
+## Live prototype features
 
-- Responsive dashboard and mobile navigation are implemented.
-- Main research sections are present: Overview, Explore Projects, Trust Intelligence, Risk Intelligence, Tokenomics, Security & Audit, Evidence Center, and Research & Insights.
-- This is currently a static front-end prototype.
-- No live market feeds, database, user accounts, secure admin dashboard, or published project assessments are connected.
-- No project scores, audits, team claims, or research findings are fabricated.
+- Responsive desktop dashboard and dedicated mobile layout.
+- Top 100 crypto asset explorer using CoinGecko market data.
+- Search by coin name or ticker.
+- Sort by market capitalization, price, 24-hour volume, and 24-hour change.
+- Paginated explorer (25 assets per page).
+- Global market capitalization, reported 24-hour volume, BTC dominance, and active-asset count.
+- Market feed refreshes periodically; the page reports when data cannot be loaded.
+- Research sections for Trust Intelligence, Risk Analysis, Tokenomics, Security & Audit, Research, Education, and Insights.
+- No sample prices or fabricated trust scores are displayed.
+
+## Current limitations
+
+This is still a front-end prototype. It does **not** yet include:
+
+- A database or backend.
+- User accounts, secure sign-in, saved watchlists, or notifications.
+- An authenticated admin dashboard or content-management workflow.
+- Historical market charts.
+- Independently researched project assessments or published Trust Scores.
+- Automated on-chain security verification.
+
+Do not enter passwords, API keys, or sensitive personal information into this prototype.
 
 ## Run locally
 
-1. Download or clone this repository.
+1. Clone or download this repository.
 2. Open `index.html` in a modern browser.
-3. The page loads styling from `assets/style.css` and interactions from `assets/app.js`.
+3. The site loads `assets/style.css` and `assets/app.js`.
 
-No build step is required for this prototype.
+No build step is required for this static prototype.
 
-## Publish with GitHub Pages
+## Market data and attribution
 
-1. Open the repository's **Settings** tab.
-2. Select **Pages** from the left menu.
-3. Under **Build and deployment**, choose **Deploy from a branch**.
-4. Select branch `main` and folder `/ (root)`, then save.
-5. Wait for GitHub Pages to publish the site. The published URL will appear in the Pages settings.
+Market data is requested from the public CoinGecko API using the `/global` and `/coins/markets` endpoints. AhplaX does not own or independently verify this market feed. Data may be delayed, rate-limited, or unavailable. The keyless public API has shared, IP-based rate limits, so reliability is not guaranteed.
 
-## Research standards
+- Data provider: [CoinGecko](https://www.coingecko.com/)
+- API documentation: [CoinGecko API Docs](https://docs.coingecko.com/)
+- The market feed is informational and is not an AhplaX trust rating.
+
+No API key is embedded in the public frontend. If a key is introduced later, requests must be routed through a secure backend and the secret must never be committed to this repository.
+
+## Trust Intelligence research standards
 
 - Never fabricate scores, sources, audits, team details, or security claims.
 - Missing evidence is not proof of fraud.
-- Future assessments should show source links, explanations, reviewer, last-verified date, review history, and limitations.
+- Each future assessment should show source links, explanations, reviewer, last-verified date, review history, confidence, and limitations.
 - A trust score is not a guarantee of safety, legitimacy, or returns.
-- Educational research only; no trading execution, custody, buy/sell signals, or promised returns.
+- Market capitalization and price performance must never be presented as a trust score.
 
-## Proposed Trust Intelligence dimensions
+### Proposed score dimensions
 
 | Dimension | Proposed weight |
 |---|---:|
@@ -47,19 +66,30 @@ No build step is required for this prototype.
 | Development activity | 15% |
 | Documentation | 15% |
 
-These weights are a draft proposal, not a validated rating methodology. They must be tested and documented before live scoring begins.
+These weights are a draft proposal, not a validated rating methodology. They must be tested, documented, and approved before any live scoring begins. Until then, projects should remain **Not assessed**.
+
+## Security and deployment notes
+
+- Keep the repository free of passwords, tokens, private keys, and API secrets.
+- Do not add an admin interface until authentication, authorization, input validation, audit logging, and server-side data protection are implemented.
+- Review dependencies and test the site on desktop and mobile before public launch.
+- GitHub Pages setup: open **Settings → Pages**, choose **Deploy from a branch**, select `main` and `/(root)`, then save. The Pages settings page is the source of truth for the published URL and deployment status.
 
 ## Roadmap
 
 1. Validate and publish the assessment methodology.
-2. Build sourced project explorer and project profiles.
-3. Add evidence and research management.
-4. Build a secure database-backed admin workflow.
-5. Integrate carefully sourced market data.
+2. Build sourced project profiles and evidence records.
+3. Add a database-backed research workflow.
+4. Implement a secure admin dashboard with role-based access.
+5. Add historical market data and charts with source attribution.
 6. Test accessibility, security, and responsive behavior.
 
 ## Technology
 
 Current prototype: HTML, CSS, and vanilla JavaScript.
 
-Future backend options: Next.js/TypeScript and Supabase/PostgreSQL, subject to implementation and security review.
+Possible future backend: Next.js/TypeScript and Supabase/PostgreSQL, subject to implementation and security review.
+
+## Disclaimer
+
+AhplaX is an educational research project. It does not provide trading execution, custody, buy/sell signals, or promised returns. Research can be incomplete or become outdated. Always verify primary sources independently.

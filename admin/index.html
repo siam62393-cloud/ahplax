@@ -78,18 +78,18 @@
 <label>Assessment<select id="approvalAssessment" required><option value="">Select assessment</option></select></label>
 <p id="workflowStatus" class="message" role="status">Select an assessment to view its workflow.</p>
 <div id="approvalHistory" class="project-list"></div>
-<div id="workflowSubmitArea" class="workflow-actions"><button id="submitForReview" class="primary" type="button">Submit complete assessment for review</button></div>
+<div id="workflowSubmitArea" class="workflow-actions"><button id="submitForReview" class="primary" type="button" hidden>Submit complete assessment for review</button></div>
 <label>Approval comments<textarea id="approvalComments" maxlength="2000" rows="3" placeholder="Explain the review decision, evidence checked, and any limitations."></textarea></label>
 <div class="workflow-actions">
-<button id="approveIndependent" class="secondary" type="button">Approve · Independent Review</button>
-<button id="rejectIndependent" class="secondary" type="button">Reject · Independent Review</button>
+<button id="approveIndependent" class="secondary" type="button" hidden>Approve · Independent Review</button>
+<button id="rejectIndependent" class="secondary" type="button" hidden>Reject · Independent Review</button>
 </div>
 <div class="workflow-actions">
-<button id="approveLead" class="secondary" type="button">Approve · Research Lead</button>
-<button id="rejectLead" class="secondary" type="button">Reject · Research Lead</button>
+<button id="approveLead" class="secondary" type="button" hidden>Approve · Research Lead</button>
+<button id="rejectLead" class="secondary" type="button" hidden>Reject · Research Lead</button>
 </div>
 <div class="workflow-actions">
-<button id="publishAssessment" class="primary" type="button">Publish approved Trust Score</button>
+<button id="publishAssessment" class="primary" type="button" hidden>Publish approved Trust Score</button>
 </div>
 <p class="muted">Publication requires three different people: the preparer, an independent reviewer, and a Research Lead. Approval records are immutable. A rejected version must be corrected in a new assessment version. An unresolved critical risk blocks publication.</p>
 </section>

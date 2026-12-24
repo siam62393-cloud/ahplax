@@ -273,7 +273,7 @@ async function reviewEvidence(id,status,projectId,item){
     const scope=window.prompt('Audit / disclosure scope: which component, contracts, chain, or program does this source cover?');
     if(scope===null)return;if(!scope.trim()){window.alert('Source scope is required.');return;}
     const reportDate=window.prompt('Report / disclosure date (YYYY-MM-DD), or leave blank if not applicable:');
-    if(reportDate===null)return;if(reportDate.trim()&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(reportDate.trim())){window.alert('Use YYYY-MM-DD or leave blank.');return;}
+    if(reportDate===null)return;if(reportDate.trim()&&!/^\d{4}-\d{2}-\d{2}$/.test(reportDate.trim())){window.alert('Use YYYY-MM-DD or leave blank.');return;}
     const codeVersion=window.prompt('Affected code commit / version / deployment, or enter N/A if not applicable:');
     if(codeVersion===null)return;
     const findings=window.prompt('Findings summary: state the report outcome and material limitations. Do not paste exploit instructions.');
@@ -284,7 +284,7 @@ async function reviewEvidence(id,status,projectId,item){
   }
   if(status==='verified'){
     const dueInput=window.prompt('Set next review due date (YYYY-MM-DD), based on report age, code changes and source volatility:');
-    if(dueInput===null)return;if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(dueInput)){window.alert('Use YYYY-MM-DD format.');return;}
+    if(dueInput===null)return;if(!/^\d{4}-\d{2}-\d{2}$/.test(dueInput)){window.alert('Use YYYY-MM-DD format.');return;}
     const dueDate=new Date(dueInput+'T23:59:59');
     if(Number.isNaN(dueDate.getTime())||dueDate<=new Date()){window.alert('The review due date must be a valid future date.');return;}
     fields.review_due_at=dueDate.toISOString();

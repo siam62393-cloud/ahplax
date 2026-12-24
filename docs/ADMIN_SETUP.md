@@ -21,9 +21,9 @@ Open **SQL Editor** in Supabase and run these files in order:
 5. `supabase/migrations/0005_restrict_indicator_trigger_function.sql`
 6. `supabase/migrations/0006_independent_review_and_publication_gate.sql`
 7. `supabase/migrations/0007_publication_gate_uuid_fix_and_staff_roles.sql`
-8. `supabase/migrations/0008_tighten_approval_permissions.sql`
+8. `supabase/migrations/0008_tighten_approval_permissions.sql`\n9. `supabase/migrations/0009_harden_role_helper_functions.sql`
 
-For each file, click **New Query**, paste the complete SQL contents (not the filename/path), then click **Run**. Do not rerun 0001 or 0002 if they already succeeded. Migration 0002 enforces same-project verified evidence links. Migrations 0004–0008 add indicator-level scoring, append-only approvals, Research Lead assignments, staff-role management, and database-enforced publication gates. Apply each migration only once and in order. The score is calculated only when the database approves a valid publication transition. Do not seed invented project scores.
+For each file, click **New Query**, paste the complete SQL contents (not the filename/path), then click **Run**. Do not rerun 0001 or 0002 if they already succeeded. Migration 0002 enforces same-project verified evidence links. Migrations 0004–0009 add indicator-level scoring, append-only approvals, Research Lead assignments, staff-role management, database-enforced publication gates, and hardened role-check helpers. Migration 0009 moves SECURITY DEFINER role-check logic into a non-exposed schema and restricts trigger-only functions from client RPC access. Apply each migration only once and in order. The score is calculated only when the database approves a valid publication transition. Do not seed invented project scores.
 
 ## 3. Create and promote the first administrator
 
@@ -38,7 +38,7 @@ where id = 'REPLACE-WITH-VERIFIED-AUTH-USER-UUID';
 ```
 
 4. Confirm exactly one profile row was updated. The profile trigger creates a default `reader` profile when an Auth user is created.
-5. Enable MFA for the administrator account where available.
+5. Enable MFA for the administrator account where available. Supabase's leaked-password protection setting is currently disabled for this project; Supabase documents this feature as available on Pro plans and above.
 
 Do not send passwords, recovery codes, API keys, or private credentials in chat or commit them to GitHub.
 

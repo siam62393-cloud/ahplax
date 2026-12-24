@@ -7,7 +7,9 @@ AhplaX is a responsive crypto trust-intelligence and research platform prototype
 ## Live platform
 
 - Responsive desktop dashboard and dedicated mobile navigation.
-- Top 100 crypto asset explorer using CoinGecko market data.
+- Top 100 crypto asset explorer using CoinGecko market data, with search, sorting, pagination and a Top 10 dashboard list.
+- Public Tokenomics Intelligence page with top-20 circulating/total/max supply and FDV fields from CoinGecko.
+- Tokenomist integration-ready information panel with API/licensing status and source links; no Tokenomist API data is shown until public redistribution rights and secure server-side credentials are configured.
 - Search by coin name or ticker, sorting, and pagination.
 - Browser-local watchlist and market-data comparison (no account sync).
 - Global market capitalization, reported 24-hour volume, BTC dominance and active-asset count.
@@ -42,6 +44,10 @@ Market data is requested from the public CoinGecko API. AhplaX does not own or i
 
 - Provider: [CoinGecko](https://www.coingecko.com/)
 - [CoinGecko API documentation](https://docs.coingecko.com/)
+
+## Tokenomics and Tokenomist status
+
+See [Tokenomics Data Integration](docs/TOKENOMICS_DATA_INTEGRATION.md). CoinGecko supply fields are market-provider data, not Tokenomist unlock data. Tokenomist's API is not connected. Public redistribution requires an appropriate licence; no API key is exposed in browser code.
 
 ## Current limitations
 

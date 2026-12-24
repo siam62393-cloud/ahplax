@@ -33,6 +33,8 @@ jobs:
         run: node scripts/check-site.mjs
       - name: Test token unlock calendar evidence contract
         run: node scripts/test-token-unlock-calendar.mjs
+      - name: Test licensed Tokenomist sync safety
+        run: node scripts/test-tokenomist-sync.mjs
       - name: Test reviewer invitation security contract
         run: node scripts/test-reviewer-invite.mjs
       - name: Test public claim evidence rendering

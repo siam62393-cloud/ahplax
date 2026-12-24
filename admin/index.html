@@ -34,6 +34,33 @@
 </form></section>
 <section class="panel"><div class="panel-head"><div><p class="eyebrow">RESEARCH RECORDS</p><h2>Projects</h2></div><button id="refreshProjects" class="secondary">Refresh</button></div><div id="projectsList" class="project-list"><p class="muted">Loading projects…</p></div></section>
 </div>
+
+<section class="panel research-panel"><div class="panel-head"><div><p class="eyebrow">EVIDENCE REGISTER</p><h2>Add evidence</h2></div></div>
+<form id="evidenceForm" class="project-form">
+<label>Project<select id="evidenceProject" required><option value="">Select project</option></select></label>
+<label>Evidence type<select id="evidenceKind" required><option value="official_documentation">Official documentation</option><option value="audit_report">Audit report</option><option value="blockchain_explorer">Blockchain explorer</option><option value="github_repository">GitHub repository</option><option value="team_disclosure">Team disclosure</option><option value="tokenomics_disclosure">Tokenomics disclosure</option><option value="other">Other</option></select></label>
+<label class="wide">Evidence title<input id="evidenceTitle" maxlength="180" required></label>
+<label class="wide">Source URL<input id="evidenceUrl" type="url" required placeholder="https://..."></label>
+<label>Publisher<input id="evidencePublisher" maxlength="120"></label><label>Publication date<input id="evidencePublished" type="date"></label>
+<label class="wide">Reviewer note<textarea id="evidenceNote" maxlength="2000" rows="3" placeholder="What does this source establish, and what does it not establish?"></textarea></label>
+<div class="wide"><button class="primary" type="submit">Save as pending evidence</button><p id="evidenceMessage" class="message" role="status"></p></div></form>
+<div id="evidenceList" class="project-list"><p class="muted">Select a project to view its evidence.</p></div></section>
+<section class="panel research-panel"><div class="panel-head"><div><p class="eyebrow">TRUST ASSESSMENT</p><h2>Create assessment draft</h2></div></div>
+<form id="assessmentForm" class="project-form">
+<label>Project<select id="assessmentProject" required><option value="">Select project</option></select></label>
+<label>Methodology version<input id="methodologyVersion" value="Draft v0.1" maxlength="40" required></label>
+<label class="wide">Research summary<textarea id="assessmentSummary" maxlength="3000" rows="3" required></textarea></label>
+<label class="wide">Limitations<textarea id="assessmentLimitations" maxlength="2000" rows="3" required placeholder="Explain gaps, uncertainty and scope."></textarea></label>
+<div class="wide"><p class="muted">This creates a draft only. No numeric score is generated. Add verified evidence and dimension rationales before any review or publication.</p><button class="primary" type="submit">Create assessment draft</button><p id="assessmentMessage" class="message" role="status"></p></div></form>
+<div id="assessmentList" class="project-list"></div></section>
+<section class="panel research-panel"><div class="panel-head"><div><p class="eyebrow">RISK REGISTER</p><h2>Add risk finding</h2></div></div>
+<form id="riskForm" class="project-form">
+<label>Assessment<select id="riskAssessment" required><option value="">Select assessment</option></select></label>
+<label>Severity<select id="riskSeverity"><option value="info">Informational</option><option value="low">Low</option><option value="moderate">Moderate</option><option value="high">High</option><option value="critical">Critical</option><option value="unknown">Unknown</option></select></label>
+<label class="wide">Finding title<input id="riskTitle" maxlength="180" required></label>
+<label class="wide">Evidence-based description<textarea id="riskDescription" maxlength="2500" rows="3" required></textarea></label>
+<label class="wide">Supporting evidence<select id="riskEvidence"><option value="">No linked evidence</option></select></label>
+<div class="wide"><button class="primary" type="submit">Save risk finding</button><p id="riskMessage" class="message" role="status"></p></div></form></section>
 <div class="notice subdued"><b>Research integrity</b><p>Do not publish a Trust Score without reviewed evidence, a documented methodology version, reviewer details, source links and a verification date. Market metrics are not trust ratings. Missing evidence is not proof of fraud.</p></div>
 </section>
 <footer>AHPLAX · Research Beyond The Market. <span>Restricted administrative interface · v1</span></footer>

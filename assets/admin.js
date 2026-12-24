@@ -7,7 +7,7 @@ const denied = $('deniedPanel'), dashboard = $('dashboardPanel');
 const configured = /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(SUPABASE_URL) &&
   !SUPABASE_URL.includes('YOUR-PROJECT') &&
   SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes('YOUR_SUPABASE');
-let supabase = null, currentUser = null;
+let supabase = null, currentUser = null, currentProfileRole = null, currentIsResearchLead = false;
 
 function show(panel) {
   [setup, login, denied, dashboard].forEach(el => el.hidden = el !== panel);
@@ -38,11 +38,11 @@ async function boot() {
 async function verifyAdmin(user) {
   currentUser = user;
   const { data: profile, error } = await supabase.from('profiles').select('role,display_name').eq('id', user.id).maybeSingle();
-  if (error || profile?.role !== 'admin') {
-    $('deniedText').textContent = error ? 'Could not verify your role. Check that the migration is applied and your profile exists.' : 'Signed in, but this account does not have the admin role.';
+  if (error || !['admin','reviewer'].includes(profile?.role)) {
+    $('deniedText').textContent = error ? 'Could not verify your role. Check that the migration is applied and your profile exists.' : 'Signed in, but this account does not have reviewer or administrator access.';
     show(denied); return;
   }
-  $('welcomeName')?.replaceChildren(safeText('span', profile.display_name || user.email || 'Administrator'));
+  currentProfileRole = profile.role;\n  $('staffAccessPanel').hidden = profile.role !== 'admin';\n  const {data:leadAssignment} = await supabase.from('research_lead_assignments').select('user_id').eq('user_id',user.id).maybeSingle();\n  currentIsResearchLead = !!leadAssignment;\n  $('welcomeName')?.replaceChildren(safeText('span', profile.display_name || user.email || 'Administrator'));
   show(dashboard); await loadProjects();
 }
 $('loginForm').addEventListener('submit', async e => {
@@ -116,13 +116,28 @@ async function loadEvidence(projectId) {
 }
 $('evidenceProject').addEventListener('change',e=>loadEvidence(e.target.value));
 $('evidenceForm').addEventListener('submit',async e=>{e.preventDefault();message('evidenceMessage','Saving pending evidence…');const payload={project_id:$('evidenceProject').value,kind:$('evidenceKind').value,title:$('evidenceTitle').value.trim(),source_url:$('evidenceUrl').value.trim(),publisher:$('evidencePublisher').value.trim()||null,published_at:$('evidencePublished').value||null,reviewer_note:$('evidenceNote').value.trim()||null,status:'pending',submitted_by:currentUser.id};const {error}=await supabase.from('evidence_sources').insert(payload);if(error){message('evidenceMessage',error.message,true);return;}e.target.reset();message('evidenceMessage','Saved as pending. It is not publicly visible.');await loadEvidence(payload.project_id);});
-async function loadAssessments(){const {data,error}=await supabase.from('assessments').select('id,project_id,version,status,methodology_version,created_at,projects(name)').order('created_at',{ascending:false});const list=$('assessmentList');list.replaceChildren();if(error){list.append(safeText('p',error.message,'message error'));return;}if(!data?.length){list.append(safeText('p','No assessments yet.','muted'));return;}const sel=$('riskAssessment');sel.replaceChildren(new Option('Select assessment',''));const dsel=$('dimensionAssessment');dsel.replaceChildren(new Option('Select assessment',''));const isel=$('indicatorAssessment');isel.replaceChildren(new Option('Select assessment',''));data.forEach(a=>{dsel.add(new Option((a.projects?.name||'Project')+' · v'+a.version+' · '+a.status,a.id));isel.add(new Option((a.projects?.name||'Project')+' · v'+a.version+' · '+a.status,a.id));const name=a.projects?.name||'Project';const label=name+' · v'+a.version+' · '+a.status;sel.add(new Option(label,a.id));const card=safeText('article','','project-item');card.append(safeText('strong',label));card.append(safeText('div','Methodology: '+a.methodology_version,'project-meta'));list.append(card);});}
-$('assessmentForm').addEventListener('submit',async e=>{e.preventDefault();message('assessmentMessage','Creating draft…');const projectId=$('assessmentProject').value;const {data:prior,error:priorError}=await supabase.from('assessments').select('version').eq('project_id',projectId).order('version',{ascending:false}).limit(1);if(priorError){message('assessmentMessage',priorError.message,true);return;}const payload={project_id:projectId,version:(prior?.[0]?.version||0)+1,status:'draft',methodology_version:$('methodologyVersion').value.trim(),summary:$('assessmentSummary').value.trim(),limitations:$('assessmentLimitations').value.trim(),prepared_by:currentUser.id,overall_score:null,evidence_coverage:null,confidence_label:null};const {error}=await supabase.from('assessments').insert(payload);if(error){message('assessmentMessage',error.message,true);return;}e.target.reset();$('methodologyVersion').value='Draft v0.1';message('assessmentMessage','Assessment draft created. No score was generated.');await loadAssessments();});
+async function loadAssessments(){
+ const {data,error}=await supabase.from('assessments').select('id,project_id,version,status,methodology_version,prepared_by,created_at,projects(name)').order('created_at',{ascending:false});
+ const list=$('assessmentList');list.replaceChildren();
+ if(error){list.append(safeText('p',error.message,'message error'));return;}
+ const risk=$('riskAssessment'),dim=$('dimensionAssessment'),ind=$('indicatorAssessment'),workflow=$('approvalAssessment');
+ [risk,dim,ind,workflow].forEach(s=>s.replaceChildren(new Option('Select assessment','')));
+ if(!data?.length){list.append(safeText('p','No assessments yet.','muted'));return;}
+ data.forEach(a=>{
+  const label=(a.projects?.name||'Project')+' · v'+a.version+' · '+a.status;
+  [risk,dim,ind,workflow].forEach(s=>s.add(new Option(label,a.id)));
+  const card=safeText('article','','project-item');
+  card.append(safeText('strong',label));
+  card.append(safeText('div','Methodology: '+a.methodology_version+' · Prepared by: '+(a.prepared_by||'Unknown'),'project-meta'));
+  list.append(card);
+ });
+}
+$('assessmentForm').addEventListener('submit',async e=>{e.preventDefault();message('assessmentMessage','Creating draft…');const projectId=$('assessmentProject').value;const {data:prior,error:priorError}=await supabase.from('assessments').select('version').eq('project_id',projectId).order('version',{ascending:false}).limit(1);if(priorError){message('assessmentMessage',priorError.message,true);return;}const payload={project_id:projectId,version:(prior?.[0]?.version||0)+1,status:'draft',methodology_version:$('methodologyVersion').value.trim(),summary:$('assessmentSummary').value.trim(),limitations:$('assessmentLimitations').value.trim(),prepared_by:currentUser.id,overall_score:null,evidence_coverage:null,confidence_label:null};const {error}=await supabase.from('assessments').insert(payload);if(error){message('assessmentMessage',error.message,true);return;}e.target.reset();$('methodologyVersion').value='1.0';message('assessmentMessage','Assessment draft created. No score was generated.');await loadAssessments();});
 async function loadRiskEvidence(assessmentId){const sel=$('riskEvidence');sel.replaceChildren(new Option('No linked evidence',''));if(!assessmentId)return;const {data:a}=await supabase.from('assessments').select('project_id').eq('id',assessmentId).maybeSingle();if(!a)return;const {data}=await supabase.from('evidence_sources').select('id,title,status').eq('project_id',a.project_id);(data||[]).forEach(x=>sel.add(new Option(x.title+' · '+x.status,x.id)));}
 $('riskAssessment').addEventListener('change',e=>loadRiskEvidence(e.target.value));
 $('riskForm').addEventListener('submit',async e=>{e.preventDefault();message('riskMessage','Saving risk finding…');const payload={assessment_id:$('riskAssessment').value,severity:$('riskSeverity').value,title:$('riskTitle').value.trim(),description:$('riskDescription').value.trim(),evidence_source_id:$('riskEvidence').value||null,status:'open'};const {error}=await supabase.from('risk_findings').insert(payload);if(error){message('riskMessage',error.message,true);return;}e.target.reset();message('riskMessage','Risk finding saved. It remains part of a draft assessment until reviewed and published.');});
 const originalVerifyAdmin=verifyAdmin;
-verifyAdmin=async function(user){await originalVerifyAdmin(user);if(dashboard && !dashboard.hidden){await loadResearchProjects();await loadAssessments();}};
+verifyAdmin=async function(user){await originalVerifyAdmin(user);if(dashboard && !dashboard.hidden){await loadResearchProjects();await loadAssessments();if(currentProfileRole==='admin')await loadStaffProfiles();}};
 
 async function reviewEvidence(id,status,projectId){const note=window.prompt('Add a concise reviewer note explaining the decision:');if(note===null)return;if(!note.trim()){window.alert('A reviewer note is required.');return;}const {error}=await supabase.from('evidence_sources').update({status,checked_at:new Date().toISOString(),reviewed_by:currentUser.id,reviewer_note:note.trim()}).eq('id',id);if(error){window.alert(error.message);return;}await loadEvidence(projectId);}
 
@@ -241,3 +256,85 @@ $('previewAssessment').addEventListener('click',async()=>{
 });
 
 $('dimensionForm').addEventListener('submit',async e=>{e.preventDefault();const assessmentId=$('dimensionAssessment').value;const key=$('dimensionKey').value;const labels={transparency:'Transparency',security_evidence:'Security evidence',tokenomics:'Tokenomics',team_verification:'Team verification',development_activity:'Development activity',documentation:'Documentation'};message('dimensionMessage','Saving dimension review…');const {data:assessment,error:ae}=await supabase.from('assessments').select('status,project_id').eq('id',assessmentId).maybeSingle();if(ae||!assessment){message('dimensionMessage',ae?.message||'Assessment not found.',true);return;}if(assessment.status!=='draft'){message('dimensionMessage','Only draft assessments can be edited.',true);return;}const {data:ev,error:ee}=await supabase.from('evidence_sources').select('id,status,project_id').eq('id',$('dimensionEvidence').value).maybeSingle();if(ee||ev?.status!=='verified'||ev?.project_id!==assessment.project_id){message('dimensionMessage','Verified evidence from the same project is required.',true);return;}const payload={assessment_id:assessmentId,evidence_source_id:ev.id,dimension_key:key,dimension_name:labels[key],proposed_weight:dimensionWeights[key],score:Number($('dimensionScore').value),rationale:$('dimensionRationale').value.trim(),evidence_summary:$('dimensionEvidenceSummary').value.trim()};const {error}=await supabase.from('assessment_dimensions').upsert(payload,{onConflict:'assessment_id,dimension_key'});if(error){message('dimensionMessage',error.message,true);return;}message('dimensionMessage','Dimension review saved to draft. Overall score remains unpublished.');await loadDimensions(assessmentId);});
+\n
+async function loadStaffProfiles(){
+ if(currentProfileRole!=='admin')return;
+ const {data,error}=await supabase.from('profiles').select('id,display_name,role').order('created_at',{ascending:true});
+ const select=$('staffProfileSelect');select.replaceChildren(new Option('Select user profile',''));
+ if(error){message('staffAccessMessage',error.message,true);return;}
+ (data||[]).forEach(p=>select.add(new Option((p.display_name||'User')+' · '+p.role+' · '+p.id.slice(0,8),p.id)));
+ const list=$('staffProfilesList');list.replaceChildren();
+ (data||[]).forEach(p=>{const card=safeText('article','','project-item');card.append(safeText('strong',p.display_name||'Unnamed user'));card.append(safeText('div',p.id+' · '+p.role,'project-meta'));list.append(card);});
+}
+$('saveStaffRole').addEventListener('click',async()=>{
+ const userId=$('staffProfileSelect').value,role=$('staffRoleSelect').value;
+ if(!userId){message('staffAccessMessage','Select a user profile first.',true);return;}
+ if(userId===currentUser.id&&role!=='admin'){message('staffAccessMessage','You cannot change your own administrator role here.',true);return;}
+ const {error}=await supabase.from('profiles').update({role}).eq('id',userId);
+ if(error){message('staffAccessMessage',error.message,true);return;}
+ message('staffAccessMessage','User role updated. They may need to sign in again.');
+ await loadStaffProfiles();
+});
+$('assignResearchLead').addEventListener('click',async()=>{
+ const userId=$('staffProfileSelect').value;
+ if(!userId){message('staffAccessMessage','Select a user profile first.',true);return;}
+ if(userId===currentUser.id){message('staffAccessMessage','The assessment preparer cannot approve their own work. Assign a separate Research Lead.',true);return;}
+ const {data:profile,error:pe}=await supabase.from('profiles').select('role').eq('id',userId).maybeSingle();
+ if(pe||!profile||!['reviewer','admin'].includes(profile.role)){message('staffAccessMessage','Set this user to Reviewer or Administrator before assigning Research Lead.',true);return;}
+ const {error}=await supabase.from('research_lead_assignments').insert({user_id:userId,assigned_by:currentUser.id});
+ if(error){message('staffAccessMessage',error.message,true);return;}
+ message('staffAccessMessage','Research Lead assignment saved.');
+});
+$('approvalAssessment').addEventListener('change',e=>loadApprovalWorkflow(e.target.value));
+async function loadApprovalWorkflow(assessmentId){
+ const history=$('approvalHistory');history.replaceChildren();
+ if(!assessmentId){message('workflowStatus','Select an assessment to view its workflow.');return;}
+ const [{data:a,error:ae},{data:approvals,error:apError},{data:lead}]=await Promise.all([
+  supabase.from('assessments').select('id,status,prepared_by,methodology_version,overall_score,evidence_coverage').eq('id',assessmentId).maybeSingle(),
+  supabase.from('assessment_approvals').select('approval_stage,decision,approver_id,comments,created_at').eq('assessment_id',assessmentId).order('created_at',{ascending:true}),
+  supabase.from('research_lead_assignments').select('user_id').eq('user_id',currentUser.id).maybeSingle()
+ ]);
+ if(ae||apError||!a){message('workflowStatus',ae?.message||apError?.message||'Assessment not found.',true);return;}
+ currentIsResearchLead=!!lead;
+ message('workflowStatus','Status: '+a.status+' · Methodology: '+a.methodology_version+(a.overall_score!==null?' · Published score: '+a.overall_score+'/100':''));
+ $('submitForReview').hidden=!(a.status==='draft' && currentProfileRole!=='reader');
+ $('approveIndependent').hidden=!(a.status==='in_review' && ['admin','reviewer'].includes(currentProfileRole) && currentUser.id!==a.prepared_by);
+ $('rejectIndependent').hidden=$('approveIndependent').hidden;
+ $('approveLead').hidden=!(a.status==='in_review' && currentIsResearchLead && currentUser.id!==a.prepared_by);
+ $('rejectLead').hidden=$('approveLead').hidden;
+ $('publishAssessment').hidden=!(a.status==='in_review' && currentProfileRole==='admin');
+ if(!approvals?.length)history.append(safeText('p','No approvals submitted yet.','muted'));
+ (approvals||[]).forEach(x=>{
+  const card=safeText('article','','project-item');
+  card.append(safeText('strong',x.approval_stage.replace('_',' ')+' · '+x.decision));
+  card.append(safeText('div','Approver: '+x.approver_id+' · '+new Date(x.created_at).toLocaleString(),'project-meta'));
+  card.append(safeText('p',x.comments,'muted'));history.append(card);
+ });
+}
+async function submitApproval(stage,decision){
+ const assessmentId=$('approvalAssessment').value,comments=$('approvalComments').value.trim();
+ if(!assessmentId){message('workflowStatus','Select an assessment first.',true);return;}
+ if(comments.length<8){message('workflowStatus','Add a meaningful review comment (at least 8 characters).',true);return;}
+ const {error}=await supabase.from('assessment_approvals').insert({assessment_id:assessmentId,approval_stage:stage,decision,comments});
+ if(error){message('workflowStatus',error.message,true);return;}
+ $('approvalComments').value='';
+ message('workflowStatus','Approval decision saved.');await loadApprovalWorkflow(assessmentId);
+}
+$('submitForReview').addEventListener('click',async()=>{
+ const id=$('approvalAssessment').value;if(!id){message('workflowStatus','Select an assessment first.',true);return;}
+ const {error}=await supabase.from('assessments').update({status:'in_review'}).eq('id',id).eq('status','draft');
+ if(error){message('workflowStatus',error.message,true);return;}
+ message('workflowStatus','Assessment submitted for independent review.');await loadApprovalWorkflow(id);await loadAssessments();
+});
+$('approveIndependent').addEventListener('click',()=>submitApproval('independent_review','approved'));
+$('rejectIndependent').addEventListener('click',()=>submitApproval('independent_review','rejected'));
+$('approveLead').addEventListener('click',()=>submitApproval('research_lead','approved'));
+$('rejectLead').addEventListener('click',()=>submitApproval('research_lead','rejected'));
+$('publishAssessment').addEventListener('click',async()=>{
+ const id=$('approvalAssessment').value;if(!id){message('workflowStatus','Select an assessment first.',true);return;}
+ if(!window.confirm('Publish this assessment? The database will re-check all 30 indicators, both independent approvals, distinct identities, project status and critical risks.'))return;
+ const {error}=await supabase.from('assessments').update({status:'published'}).eq('id',id).eq('status','in_review');
+ if(error){message('workflowStatus',error.message,true);return;}
+ message('workflowStatus','Assessment published. Trust Score and evidence coverage were calculated by the database.');
+ await loadApprovalWorkflow(id);await loadAssessments();
+});

@@ -13,6 +13,7 @@
 - Database-enforced assessment workflow: draft → in_review → published; three distinct people are required (preparer, independent reviewer, Research Lead).
 - Database publication gate checks all 30 rated indicators, verified same-project evidence, active approval eligibility, published project status and unresolved critical risks. The database calculates the final score on publication.
 - Approval records are append-only; a rejected assessment version cannot be published and requires a new version.
+- Assessment insertions are forced to start as drafts; assessment content is locked after submission and published records cannot be edited (only withdrawn).
 
 ## Methodology status
 - AhplaX Trust Score Methodology v1.0 is documented in docs/RESEARCH_METHODOLOGY.md.
@@ -22,7 +23,6 @@
 
 ## Not yet implemented
 - Public project research pages that render published Trust Scores and full evidence history.
-- Project profile publishing workflow in the Admin Console.
 - Evidence freshness / expiry rules enforced automatically.
 - Independent security testing, MFA enrollment flow, monitoring, backups and production hardening.
 - Account-based watchlist sync and alerts.

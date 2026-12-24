@@ -45,6 +45,13 @@ checks.push(
   ["Test endpoint rejects unexpected JSON fields", testEdge.includes('keys.length !== 1 || keys[0] !== "test_run_id"')],
   ["Test endpoint never invokes Auth invitation or email APIs", !testEdge.includes("inviteUserByEmail") && !testEdge.includes("sendEmail")],
   ["Test endpoint explicitly reports that no email was sent", testEdge.includes("email_sent: false")],
+  ["Admin test creates one isolated UUID per run", /const runId=crypto\\.randomUUID\\(\\)/.test(admin) && /test_run_id:runId/.test(admin)],
+  ["Admin test sends exactly six sequential requests", /for\\(let attempt=1;attempt<=6;attempt\\+\\+\\)/.test(admin)],
+  ["Admin test requires HTTP 200 for requests one through five", /attempt<=6[\\s\\S]*?data\\?\\.status===200[\\s\\S]*?data\\?\\.allowed===true/.test(admin)],
+  ["Admin test requires HTTP 429 on request six", /attempt===6 && status===429/.test(admin)],
+  ["Admin test validates remaining quota counts down from four", /remaining===4-i/.test(admin)],
+  ["Admin UI reports isolated test success without email or production quota use", /PASS — requests 1–5 returned HTTP 200; request 6 returned HTTP 429\\. Isolated test bucket only; no invitation email sent and live invitation quota unchanged\\./.test(admin)],
+  ["Admin test calls only the dedicated test endpoint", /functions\\.invoke\\('reviewer-invite-rate-limit-test'/.test(admin) && !/functions\\.invoke\\('invite-reviewer-rate-limit-test'/.test(admin)],
 );
 
 for (const [name, passed] of checks) {

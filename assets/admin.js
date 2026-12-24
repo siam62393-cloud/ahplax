@@ -241,6 +241,132 @@ async function loadEvidenceAuditHistory(projectId){
 $('evidenceProject').addEventListener('change',e=>loadEvidence(e.target.value));
 $('evidenceForm').addEventListener('submit',async e=>{e.preventDefault();message('evidenceMessage','Saving pending evidence…');const payload={project_id:$('evidenceProject').value,kind:$('evidenceKind').value,title:$('evidenceTitle').value.trim(),source_url:$('evidenceUrl').value.trim(),publisher:$('evidencePublisher').value.trim()||null,published_at:$('evidencePublished').value||null,reviewer_note:$('evidenceNote').value.trim()||null,status:'pending',submitted_by:currentUser.id};const {error}=await supabase.from('evidence_sources').insert(payload);if(error){message('evidenceMessage',error.message,true);return;}e.target.reset();message('evidenceMessage','Saved as pending. It is not publicly visible.');await loadEvidence(payload.project_id);});
 
+
+/* Authenticated, admin-only Top 20 bulk claim importer. Never uses service-role credentials. */
+const TOP20_CLAIM_TICKERS=['BTC','ETH','USDT','USDC','BNB','XRP','SOL','FIGR_HELOC','TRX','AVAX','DOGE','LEO','XMR','DOT','POL','LINK','XLM','USDS','USDE','DAI'];
+const CLAIM_CATEGORIES=['overview','architecture','consensus','token_utility','tokenomics','governance','security','adoption','risk','other'];
+let top20ImportValidated=false;
+function setBulkImportMessage(text,isError=false){message('bulkClaimImportMessage',text,isError);top20ImportValidated=false;$('runTop20ClaimImport').disabled=true;}
+function validateBulkClaimRows(rows,projects,sources){
+ if(!Array.isArray(rows)||rows.length!==20)throw new Error('JSON must contain exactly 20 records.');
+ const byTicker=new Map(projects.map(p=>[p.ticker,p]));
+ const sourceById=new Map(sources.map(s=>[s.id,s]));
+ const seen=new Set();
+ for(const [i,r] of rows.entries()){
+  const n=i+1;
+  if(!r||typeof r!=='object'||Array.isArray(r))throw new Error('Record '+n+' must be an object.');
+  if(!TOP20_CLAIM_TICKERS.includes(r.ticker)||seen.has(r.ticker))throw new Error('Record '+n+': invalid or duplicate Top 20 ticker.');
+  seen.add(r.ticker);
+  const project=byTicker.get(r.ticker);
+  if(!project||project.status!=='draft')throw new Error(r.ticker+': project is missing or not Draft.');
+  if(typeof r.claim_key!=='string'||!/^[a-z0-9][a-z0-9._-]{2,99}$/.test(r.claim_key))throw new Error(r.ticker+': claim_key must be 3–100 lowercase letters/numbers/dot/underscore/hyphen.');
+  if(!CLAIM_CATEGORIES.includes(r.claim_category))throw new Error(r.ticker+': invalid claim_category.');
+  if(typeof r.claim_text!=='string'||r.claim_text.trim().length<20||r.claim_text.trim().length>2000)throw new Error(r.ticker+': claim_text must be 20–2,000 characters.');
+  if(typeof r.limitation_note!=='string'||r.limitation_note.trim().length<10||r.limitation_note.trim().length>1500)throw new Error(r.ticker+': limitation_note must explain scope (10–1,500 characters).');
+  if(!['supports','contradicts','context'].includes(r.relation))throw new Error(r.ticker+': invalid passage relation.');
+  if(typeof r.locator!=='string'||r.locator.trim().length<2||r.locator.trim().length>500)throw new Error(r.ticker+': locator is required (2–500 characters).');
+  if(typeof r.supporting_passage!=='string'||r.supporting_passage.trim().length<20||r.supporting_passage.trim().length>500)throw new Error(r.ticker+': exact supporting_passage must be 20–500 characters.');
+  if(typeof r.interpretation_note!=='string'||r.interpretation_note.trim().length<10||r.interpretation_note.trim().length>1500)throw new Error(r.ticker+': interpretation_note must be 10–1,500 characters.');
+  const source=sourceById.get(r.evidence_source_id);
+  if(!source||source.project_id!==project.id||source.source_url!==r.evidence_url)throw new Error(r.ticker+': evidence source ID, project ownership, or URL does not match live database data.');
+  if(source.status==='rejected')throw new Error(r.ticker+': rejected evidence cannot be attached.');
+  let url;try{url=new URL(r.evidence_url);}catch{throw new Error(r.ticker+': invalid evidence URL.');}
+  if(url.protocol!=='https:')throw new Error(r.ticker+': evidence URL must use HTTPS.');
+ }
+ const missing=TOP20_CLAIM_TICKERS.filter(t=>!seen.has(t));
+ if(missing.length)throw new Error('Missing Top 20 tickers: '+missing.join(', '));
+ return true;
+}
+async function fetchTop20ImportContext(){
+ const {data:projects,error:pe}=await supabase.from('projects').select('id,name,ticker,status').in('ticker',TOP20_CLAIM_TICKERS);
+ if(pe)throw pe;
+ if(!projects||projects.length!==20)throw new Error('Expected exactly 20 Top 20 project records; found '+(projects?.length||0)+'.');
+ const ids=projects.map(p=>p.id);
+ const {data:sources,error:se}=await supabase.from('evidence_sources').select('id,project_id,title,kind,source_url,status,published_at').in('project_id',ids);
+ if(se)throw se;
+ return {projects,sources:sources||[]};
+}
+$('generateTop20ClaimTemplate')?.addEventListener('click',async()=>{
+ const b=$('generateTop20ClaimTemplate');b.disabled=true;b.textContent='Loading live records…';setBulkImportMessage('Loading the 20 project records and their source records…');
+ try{
+  const {projects,sources}=await fetchTop20ImportContext();
+  const rows=TOP20_CLAIM_TICKERS.map(ticker=>{
+   const project=projects.find(p=>p.ticker===ticker);
+   const options=sources.filter(s=>s.project_id===project?.id&&!['rejected'].includes(s.status));
+   options.sort((a,b)=>({official_documentation:0,tokenomics_disclosure:1,github_repository:2,blockchain_explorer:3,team_disclosure:4,other:5,audit_report:6}[a.kind]??9)-({official_documentation:0,tokenomics_disclosure:1,github_repository:2,blockchain_explorer:3,team_disclosure:4,other:5,audit_report:6}[b.kind]??9));
+   const source=options[0];
+   if(!source)throw new Error(ticker+': no eligible evidence source exists. Add a source record before generating the template.');
+   return {ticker,claim_key:'top20.'+ticker.toLowerCase()+'.overview.v1',claim_category:'overview',claim_text:'',limitation_note:ticker==='FIGR_HELOC'?'Asset classification, legal instrument type, holder rights and transfer restrictions remain unverified. Do not describe this record as a fungible crypto coin without further evidence.':'State what this source establishes and explicitly identify what it does not establish.',evidence_source_id:source.id,evidence_url:source.source_url,relation:'supports',locator:'',supporting_passage:'',interpretation_note:''};
+  });
+  $('bulkClaimJson').value=JSON.stringify(rows,null,2);
+  setBulkImportMessage('Template generated from live records. Complete all factual claims and copy exact source passages before validating.');
+ }catch(err){setBulkImportMessage('Template generation failed: '+(err?.message||'Unknown error'),true);}
+ finally{b.disabled=false;b.textContent='Generate 20-project template';}
+});
+$('validateTop20ClaimImport')?.addEventListener('click',async()=>{
+ setBulkImportMessage('Validating JSON and live project/source ownership…');
+ try{
+  if(currentProfileRole!=='admin')throw new Error('Only an authenticated Administrator may import claims.');
+  const rows=JSON.parse($('bulkClaimJson').value);
+  const {projects,sources}=await fetchTop20ImportContext();
+  validateBulkClaimRows(rows,projects,sources);
+  const {data:existing,error}=await supabase.from('research_claims').select('id,project_id,claim_key,claim_text,status,created_by').in('project_id',projects.map(p=>p.id));
+  if(error)throw error;
+  const byKey=new Map((existing||[]).map(c=>[c.project_id+'|'+c.claim_key,c]));
+  for(const r of rows){
+   const project=projects.find(p=>p.ticker===r.ticker),old=byKey.get(project.id+'|'+r.claim_key);
+   if(old&&(old.status!=='draft'||old.created_by!==currentUser.id||old.claim_text!==r.claim_text.trim()))throw new Error(r.ticker+': claim key already exists and cannot be safely reused.');
+   if(old){
+    const {data:passages,error:passErr}=await supabase.from('claim_evidence_passages').select('id').eq('claim_id',old.id);
+    if(passErr)throw passErr;
+    if(passages?.length)throw new Error(r.ticker+': this draft already has passage(s); refusing to overwrite or duplicate.');
+   }
+  }
+  top20ImportValidated=true;
+  $('runTop20ClaimImport').disabled=false;
+  message('bulkClaimImportMessage','VALID — all 20 Top 20 projects, draft-only statuses, exact source IDs/URLs, passage lengths and duplicate checks passed. Import is ready.',false);
+ }catch(err){setBulkImportMessage('Validation failed: '+(err?.message||'Unknown error'),true);}
+});
+$('runTop20ClaimImport')?.addEventListener('click',async()=>{
+ if(currentProfileRole!=='admin'||!top20ImportValidated){setBulkImportMessage('Validate the complete JSON first using an authenticated Administrator session.',true);return;}
+ const b=$('runTop20ClaimImport');b.disabled=true;b.textContent='Importing…';
+ try{
+  const rows=JSON.parse($('bulkClaimJson').value);
+  const {projects,sources}=await fetchTop20ImportContext();
+  validateBulkClaimRows(rows,projects,sources);
+  const {data:existing,error:existingError}=await supabase.from('research_claims').select('id,project_id,claim_key,claim_text,status,created_by').in('project_id',projects.map(p=>p.id));
+  if(existingError)throw existingError;
+  const existingMap=new Map((existing||[]).map(c=>[c.project_id+'|'+c.claim_key,c]));
+  const claimPayload=rows.filter(r=>!existingMap.has(projects.find(p=>p.ticker===r.ticker).id+'|'+r.claim_key)).map(r=>{
+   const p=projects.find(x=>x.ticker===r.ticker);
+   return {project_id:p.id,claim_key:r.claim_key,claim_text:r.claim_text.trim(),claim_category:r.claim_category,limitation_note:r.limitation_note.trim(),created_by:currentUser.id,status:'draft'};
+  });
+  let inserted=[];
+  if(claimPayload.length){
+   const {data,error}=await supabase.from('research_claims').insert(claimPayload).select('id,project_id,claim_key');
+   if(error)throw new Error('Draft claim batch insert failed: '+error.message);
+   inserted=data||[];
+  }
+  const claimMap=new Map([...(existing||[]).filter(c=>c.status==='draft'&&c.created_by===currentUser.id).map(c=>[c.project_id+'|'+c.claim_key,c]),...inserted.map(c=>[c.project_id+'|'+c.claim_key,c])]);
+  const passages=rows.map(r=>{
+   const p=projects.find(x=>x.ticker===r.ticker),c=claimMap.get(p.id+'|'+r.claim_key),s=sources.find(x=>x.id===r.evidence_source_id);
+   if(!c)throw new Error(r.ticker+': could not resolve newly created draft claim.');
+   return {claim_id:c.id,project_id:p.id,evidence_source_id:s.id,relation:r.relation,locator:r.locator.trim(),supporting_passage:r.supporting_passage.trim(),interpretation_note:r.interpretation_note.trim(),source_url_snapshot:s.source_url,source_date:s.published_at?new Date(s.published_at).toISOString().slice(0,10):null,added_by:currentUser.id};
+  });
+  const {error:passageError}=await supabase.from('claim_evidence_passages').insert(passages);
+  if(passageError)throw new Error('Claims were saved as Draft, but passage batch failed: '+passageError.message+'. Correct the issue and rerun the same JSON; the importer can resume drafts that have no passages.');
+  message('bulkClaimImportMessage','SUCCESS — 20 Draft Claims and 20 supporting passages inserted under your signed-in Admin identity. All source records retain their existing review status; nothing was verified or published.');
+  $('claimProject').value='';
+  await loadResearchProjects();await loadClaimProjectOptions();
+  const summary=await supabase.from('research_claims').select('id',{count:'exact',head:true}).in('project_id',projects.map(p=>p.id));
+  if(summary.error)message('bulkClaimImportMessage','Import request succeeded. Could not refresh count: '+summary.error.message,true);
+  else message('bulkClaimImportMessage','SUCCESS — 20 Draft Claims and 20 supporting passages submitted. Top 20 ledger now contains '+(summary.count??'an unknown number')+' claims. Nothing was verified or published.');
+  $('runTop20ClaimImport').disabled=true;top20ImportValidated=false;
+  await loadClaims(projects[0].id);await loadClaimOptions(projects[0].id);
+ }catch(err){message('bulkClaimImportMessage','Import incomplete: '+(err?.message||'Unknown error')+'. Check the live ledger before retrying.',true);}
+ finally{b.disabled=false;b.textContent='Import 20 Draft Claims + Passages';top20ImportValidated=false;}
+});
+
 /* Claim-level evidence ledger */
 async function loadClaimProjectOptions(){
  const sel=$('claimProject'); if(!sel)return;

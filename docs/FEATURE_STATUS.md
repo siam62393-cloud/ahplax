@@ -25,7 +25,7 @@
 - Coverage: 30-indicator parity between preview and publication functions, six dimension weights and 100% total, missing evidence, expired evidence, wrong-project evidence, pending evidence, unknown vs. evidence-backed zero, rating range 0–4, 57.5 weighted fixture, one-decimal rounding boundaries, and incomplete-assessment blocking.
 - Fix included: draft preview now requires linked evidence `review_due_at > now()`; expired evidence cannot contribute to preview readiness or score.
 - QA was run against the connected database in a rolled-back transaction: all 15 pgTAP assertions passed; no fixture records were persisted.
-- The automated GitHub Actions run is the CI confirmation; local Docker/CLI execution is not claimed from this editor session.
+- GitHub Actions run `51508219526` completed successfully on commit `36052486e0232bb3939dd3585095217bd3ab808b`: clean local database startup, all migrations through `0015`, and all 15 pgTAP assertions passed (`Result: PASS`).
 
 ## Methodology status
 - AhplaX Trust Score Methodology v1.0 is documented in docs/RESEARCH_METHODOLOGY.md.

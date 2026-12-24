@@ -1,6 +1,8 @@
 {
   "schema_version": "1.0",
   "updated_at": null,
-  "source_policy": "Only independently reviewed upcoming unlock events for verified projects may be listed. Each event must include current source evidence and review metadata.",
+  "provider": "Tokenomist API",
+  "integration_status": "awaiting_commercial_redistribution_license",
+  "source_policy": "Only independently reviewed upcoming unlock events for verified projects may be listed. Public display of Tokenomist data requires an explicit commercial redistribution licence. No events are fabricated.",
   "events": []
 }

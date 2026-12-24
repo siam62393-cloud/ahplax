@@ -126,3 +126,12 @@ button:disabled{cursor:not-allowed}
 .unlock-verified{font-size:9px;color:#9ed8ad;border:1px solid #355b3c;border-radius:20px;padding:4px 7px}
 .unlock-source{font-size:10px;color:#e6a575;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:700px){.unlock-calendar-toolbar{gap:7px}.unlock-calendar-toolbar label{margin-left:0}.unlock-day{min-height:47px;padding:5px 3px;font-size:11px}.unlock-day-count{font-size:8px}.unlock-event-card{grid-template-columns:1fr;gap:5px}.unlock-event-top{flex-direction:column;gap:4px}.unlock-event-meta{flex-wrap:wrap}}
+
+/* Token unlock calendar interaction and status states */
+.unlock-day.has-events{cursor:pointer;font:inherit;text-align:left;width:100%}
+.unlock-day.has-events:hover,.unlock-day.is-selected{border-color:#e6a575;background:#3a281c}
+.unlock-day.is-selected{box-shadow:inset 0 0 0 2px #c47a45}
+.unlock-refresh,.unlock-clear-filter{background:#292522;border:1px solid #8b5938;color:#e6d3bd;border-radius:7px;padding:8px 11px;font-size:11px;cursor:pointer}
+.unlock-refresh:disabled{opacity:.55;cursor:wait}
+.unlock-clear-filter{margin:0 0 10px}
+#unlockCalendarHeadingNote{margin:0 0 10px}

@@ -907,7 +907,7 @@ async function loadTokenUnlockCandidates(){
    card.append(safeText('div','AhplaX project: '+(project?.name||'Missing')+' · Provider project label: '+(item.provider_project_name||'Not supplied')+' · Provider symbol: '+item.provider_symbol,'project-meta'));
    if(!project||String(project.ticker||'').toUpperCase()!==String(item.ticker||'').toUpperCase())card.append(safeText('p','PROJECT MATCH WARNING — ticker does not match the current AhplaX project record. This candidate cannot be approved.','message error'));
    else if(item.provider_project_name&&String(item.provider_project_name).toLowerCase().replace(/[^a-z0-9]/g,'')!==String(project.name||'').toLowerCase().replace(/[^a-z0-9]/g,''))card.append(safeText('p','Project-name labels differ. Reviewer must independently confirm the provider token identity using official Tokenomist documentation before approval.','candidate-warning'));
-   card.append(safeText('div','Unlock: '+new Date(item.unlock_date).toLocaleString()+' · Amount: '+Number(item.token_amount).toLocaleString(undefined,{maximumFractionDigits:12})+' tokens','project-meta'));
+   card.append(safeText('div','Unlock: '+new Date(item.unlock_date).toLocaleString()+' · Amount: '+String(item.token_amount)+' tokens','project-meta'));
    card.append(safeText('div','Allocation: '+((item.allocation_breakdown||[]).map(a=>(a.allocation||'Unlabelled')+': '+(a.amount??'not supplied')).join(' · ')||'Not supplied'),'project-meta'));
    card.append(safeText('div','Precision: '+(item.precision||'not supplied')+' · Provider updated: '+(item.provider_updated_at||'not supplied'),'project-meta'));
    const sourceUrl=tokenUnlockSafeUrl(item.source_url_snapshot);
@@ -1009,7 +1009,7 @@ async function importTokenUnlockCandidateFeed(){
   const response=await fetch('../data/token-unlock-candidates.json',{cache:'no-store'});
   if(!response.ok)throw new Error('Candidate feed unavailable (HTTP '+response.status+'). Run the licensed Tokenomist sync first.');
   const feed=await response.json();
-  if(feed.provider!=='Tokenomist API'||!Array.isArray(feed.events))throw new Error('Candidate feed provider/schema is invalid.');
+  if(feed.provider!=='Tokenomist API'||feed.redistribution_approved!==true||!Array.isArray(feed.events))throw new Error('Candidate feed provider/schema or commercial redistribution approval is invalid.');
   if(!feed.events.length)throw new Error('Candidate feed contains no valid events.');
   const {data:projects,error}=await supabase.from('projects').select('id,name,ticker');
   if(error)throw error;
@@ -1022,13 +1022,15 @@ async function importTokenUnlockCandidateFeed(){
    const providerSymbol=String(event.symbol||ticker).toUpperCase();
    if(providerSymbol!==ticker){skipped.push(ticker+': provider symbol mismatch ('+providerSymbol+')');continue;}
    const tokenId=String(event.tokenomist_token_id||'');
+   const amountText=String(event.token_amount??'').trim();
+   if(!/^\d+(?:\.\d+)?$/.test(amountText)||amountText.replace(/\./g,'').length>60||!/[1-9]/.test(amountText)){skipped.push(ticker+': invalid or imprecise token amount');continue;}
    const sourceUrl=tokenUnlockSafeUrl('https://api.tokenomist.ai/v4/unlock/events?tokenId='+encodeURIComponent(tokenId));
-   if(!tokenId||!sourceUrl||!Number.isFinite(Date.parse(event.unlock_date))||!Number.isFinite(Number(event.token_amount))||Number(event.token_amount)<=0){skipped.push(ticker+': invalid event fields');continue;}
+   if(!tokenId||!sourceUrl||!Number.isFinite(Date.parse(event.unlock_date))||!amountText){skipped.push(ticker+': invalid event fields');continue;}
    rows.push({
     candidate_key:String(event.candidate_id||[ticker,event.unlock_date,event.token_amount].join(':')).slice(0,240),
     project_id:matches[0].id,ticker,provider_project_name:String(event.project_name||'').slice(0,180),
     provider_symbol:providerSymbol,tokenomist_token_id:tokenId,
-    unlock_date:new Date(event.unlock_date).toISOString(),token_amount:Number(event.token_amount),
+    unlock_date:new Date(event.unlock_date).toISOString(),token_amount:amountText,
     allocation_breakdown:Array.isArray(event.allocation_breakdown)?event.allocation_breakdown:[],
     precision:String(event.precision||'not supplied').slice(0,200),source_type:String(event.source_type||'Tokenomist API').slice(0,120),
     provider_updated_at:event.provider_updated_at&&Number.isFinite(Date.parse(event.provider_updated_at))?new Date(event.provider_updated_at).toISOString():null,

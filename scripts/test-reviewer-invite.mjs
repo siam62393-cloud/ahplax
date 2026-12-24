@@ -5,9 +5,9 @@ const edge = readFileSync("supabase/functions/invite-reviewer/index.ts", "utf8")
 const admin = readFileSync("assets/admin.js", "utf8");
 const html = readFileSync("admin/index.html", "utf8");
 const browserConfig = readFileSync("assets/supabase-config.js", "utf8");
-const limiterMigration = readFileSync("supabase/migrations/0018_reviewer_invitation_rate_limit.sql", "utf8");
+const limiterMigration = readFileSync("supabase/migrations/0019_reviewer_invitation_rate_limit.sql", "utf8");
 const testEdge = readFileSync("supabase/functions/reviewer-invite-rate-limit-test/index.ts", "utf8");
-const testLimiterMigration = readFileSync("supabase/migrations/0019_isolate_reviewer_invite_test_rate_limit.sql", "utf8");
+const testLimiterMigration = readFileSync("supabase/migrations/0020_isolate_reviewer_invite_test_rate_limit.sql", "utf8");
 
 const checks = [
   ["Only POST requests are accepted", /if \(req\.method !== "POST"\)[\s\S]*?405/.test(edge)],

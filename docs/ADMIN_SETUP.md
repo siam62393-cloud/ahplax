@@ -24,8 +24,9 @@ Open **SQL Editor** in Supabase and run these files in order:
 8. `supabase/migrations/0008_tighten_approval_permissions.sql`
 9. `supabase/migrations/0009_harden_role_helper_functions.sql`
 10. `supabase/migrations/0010_lock_assessment_workflow_transitions.sql`
+11. `supabase/migrations/0011_public_research_indicator_access.sql`
 
-For each file, click **New Query**, paste the complete SQL contents (not the filename/path), then click **Run**. Do not rerun 0001 or 0002 if they already succeeded. Migration 0002 enforces same-project verified evidence links. Migrations 0004–0010 add indicator-level scoring, append-only approvals, Research Lead assignments, staff-role management, database-enforced publication gates, hardened role-check helpers, and immutable assessment transitions. Migration 0009 moves SECURITY DEFINER role-check logic into a non-exposed schema; migration 0010 blocks direct publication inserts and post-review content changes. Apply each migration only once and in order. The score is calculated only when the database approves a valid publication transition. Do not seed invented project scores.
+For each file, click **New Query**, paste the complete SQL contents (not the filename/path), then click **Run**. Do not rerun 0001 or 0002 if they already succeeded. Migration 0002 enforces same-project verified evidence links. Migrations 0004–0010 add indicator-level scoring, append-only approvals, Research Lead assignments, staff-role management, database-enforced publication gates, hardened role-check helpers, and immutable assessment transitions. Migration 0009 moves SECURITY DEFINER role-check logic into a non-exposed schema; migration 0010 blocks direct publication inserts and post-review content changes; migration 0011 permits public indicator-level reads only for published assessments belonging to published projects. Apply each migration only once and in order. The score is calculated only when the database approves a valid publication transition. Do not seed invented project scores.
 
 ## 3. Create and promote the first administrator
 
@@ -75,11 +76,12 @@ Sign in with the administrator account. The page checks `profiles.role` and perm
 - Admins can change existing profile roles and assign a Research Lead.
 - Submit completed assessments for review; independent reviewers and assigned Research Leads can approve or reject with comments.
 - Admins can request publication; database triggers enforce distinct identities, complete evidence, approval eligibility, project publication and critical-risk checks.
+- Public Research Library at `/research/` displays published project profiles, assessments, dimension/indicator details, verified evidence links and risk findings. Draft and in-review assessments remain hidden by RLS.
 - RLS and database triggers are the authorization boundary; browser role checks only control the interface.
 
 ## Not yet included
 
-- Public project research pages that display published Trust Scores, evidence and approval history.
+- Public approval identity/history display (the publication gate enforces the two approvals; public pages do not expose approver identities).
 - Automatic evidence freshness / expiry enforcement.
 - Immutable audit-log write workflow.
 - MFA enrollment flow, password reset UI, rate-limit configuration, backups, monitoring, independent security review, or formal penetration test.

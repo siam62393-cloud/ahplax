@@ -32,7 +32,7 @@
 
 ## Top 20 research coverage
 - 20 draft project profiles stored in Supabase from the 24 December 2026 market-cap snapshot; categories distinguish native networks, stablecoins, ecosystem tokens and tokenized consumer-credit assets.
-- 55 official-source evidence records are attached across all 20 profiles; all 55 are pending independent review, with 0 verified.
+- 59 official-source evidence records are attached across all 20 profiles; all 59 are pending independent review, with 0 verified.
 - No Top 20 profile is published and no Trust Score is assigned. Public Research Library remains restricted to published, reviewed material.
 - Detailed profiles, source links, scope notes and review requirements: `docs/TOP_20_RESEARCH_PROFILES_2026-12-24.md`.
 

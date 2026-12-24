@@ -7,7 +7,7 @@ const migration=fs.readFileSync('supabase/migrations/0025_token_unlock_candidate
 const policy=fs.readFileSync('supabase/migrations/0026_token_unlock_candidate_review_update_policy.sql','utf8');
 assert.ok(html.includes('id="tokenUnlockReviewPanel"'),'Admin panel must exist');
 for(const id of ['tokenUnlockCandidateSummary','tokenUnlockCandidateList','importTokenUnlockCandidates','refreshTokenUnlockCandidates']) assert.ok(html.includes(id),id+' control missing');
-for(const check of ['exact AhplaX project ticker','token_unlock_candidates','pending_review','public_eligible:false','ahplax_review_token_unlock_candidate','p_project_match_confirmed','p_event_details_confirmed','p_source_evidence_confirmed','minimum 30 characters','importer cannot review']) assert.ok(js.includes(check)||migration.includes(check),check+' guard missing');
+for(const check of ['Candidate ticker does not exactly match','token_unlock_candidates','pending_review','public_eligible:false','ahplax_review_token_unlock_candidate','p_project_match_confirmed','p_event_details_confirmed','p_source_evidence_confirmed','minimum 30 characters','importer cannot review']) assert.ok(js.includes(check)||migration.includes(check),check+' guard missing');
 assert.ok(js.includes("publisher||'').toLowerCase().includes('tokenomist'")||js.includes('tokenomist\\.ai'),'Tokenomist source evidence filter missing');
 assert.ok(js.includes('currentUser.id===')===false,'No accidental self-review bypass should exist');
 assert.ok(js.includes("item.imported_by===currentUser.id"),'UI must prevent importer self-review');

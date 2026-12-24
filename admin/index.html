@@ -97,6 +97,7 @@
 <section class="panel research-panel" id="staffAccessPanel" hidden>
 <div class="panel-head"><div><p class="eyebrow">ACCESS CONTROL</p><h2>Manage reviewers & Research Leads</h2></div></div>
 <div class="notice subdued"><b>Invite an independent reviewer</b><p>Send a one-time Supabase Auth invitation. The invitee creates their own password; AhplaX never asks the administrator to set or view it. After the invitation is sent, the account receives the Reviewer role automatically.</p></div>
+<div class="notice subdued"><b>Test-only rate-limit check</b><p>This isolated test uses the same database limiter without sending invitation emails or consuming the live invitation quota.</p><button id="runReviewerRateLimitTest" class="secondary" type="button">Run 5 + 1 rate-limit test</button><p id="reviewerRateLimitTestMessage" class="message" role="status"></p></div>
 <form id="reviewerInviteForm" class="project-form">
 <label class="wide">Reviewer email address<input id="reviewerInviteEmail" type="email" maxlength="254" autocomplete="email" required placeholder="reviewer@example.com"></label>
 <label class="wide">Display name (optional)<input id="reviewerInviteName" type="text" maxlength="80" autocomplete="name" placeholder="Reviewer name"></label>

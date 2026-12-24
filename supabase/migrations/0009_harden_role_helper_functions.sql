@@ -63,6 +63,15 @@ revoke all on function public.ahplax_is_staff() from public, anon, authenticated
 grant execute on function public.ahplax_is_admin() to authenticated;
 grant execute on function public.ahplax_is_staff() to authenticated;
 
--- These functions are only called by their database triggers, not by client RPC.
-revoke all on function public.ahplax_create_profile() from public, anon, authenticated;
-revoke all on function public.rls_auto_enable() from public, anon, authenticated;
+-- Trigger helpers are not client RPCs. Guard optional helpers because a clean
+-- Supabase local stack does not install the dashboard-only rls_auto_enable().
+do $
+begin
+  if to_regprocedure('public.ahplax_create_profile()') is not null then
+    execute 'revoke all on function public.ahplax_create_profile() from public, anon, authenticated';
+  end if;
+  if to_regprocedure('public.rls_auto_enable()') is not null then
+    execute 'revoke all on function public.rls_auto_enable() from public, anon, authenticated';
+  end if;
+end;
+$;

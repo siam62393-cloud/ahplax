@@ -16,7 +16,7 @@
 - Live Trust Intelligence scores and risk ratings.
 - Admin Console: project creation, evidence submission and pending/verified/rejected evidence review.
 - Admin Console: assessment draft creation, risk-finding entry, and draft dimension reviews (each dimension is required to link verified evidence from the same project after migration 0002 is applied).
-- Overall Trust Score calculation, assessment approval workflow, and public assessment publishing remain unavailable; no automatic or invented scores are shown.
+- Draft-only Trust Score readiness and weighted preview are available after migration 0003; preview is not saved, certified or published. Assessment approval and public publishing remain unavailable.
 - Independent security testing, MFA enrollment flow, monitoring, backups, and production hardening.
 - PDF report generation, developer API and academy course delivery.
 

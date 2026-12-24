@@ -10,7 +10,7 @@ assert.ok(section.includes('refreshTop20Ownership'),'manual refresh control exis
 assert.ok(section.includes('top20OwnershipMessage'),'status/error message exists');
 
 const start=js.indexOf('const TOP20_OWNERSHIP_SOURCES=[');
-const end=js.indexOf('\n$('refreshTop20Ownership').addEventListener',start);
+const end=js.indexOf("\n$('refreshTop20Ownership').addEventListener",start);
 assert.ok(start>=0&&end>start,'ownership module exists');
 const moduleText=js.slice(start,end);
 const ids=[...moduleText.matchAll(/\['[A-Z_]+','([0-9a-f-]{36})'\]/g)].map(x=>x[1]);

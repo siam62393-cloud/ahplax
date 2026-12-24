@@ -2,30 +2,30 @@
 
 ## Available in the current front-end prototype
 - Responsive dashboard and mobile navigation.
-- Branded GitHub Pages 404 page.
-- GitHub Actions checks for JavaScript syntax and required site files before deployment.
-- CoinGecko market overview and Top 100 explorer.
-- Search, sorting and pagination.
-- Browser-local watchlist: users can save and remove assets on the current device.
-- Market-data comparison for up to four selected assets.
+- CoinGecko market overview and Top 100 explorer, search, sorting and pagination.
+- Browser-local watchlist and market-data comparison.
 - Trust methodology and research disclosure pages.
-- Admin Console: draft projects, pending evidence submission and review, assessment drafts, risk findings, and evidence-linked dimension reviews.
-- Draft-only Trust Score readiness check and weighted preview (requires migrations 0001–0003); preview is not saved, certified or published.
+- Supabase Admin Console with draft projects, evidence submission/review, risk findings and assessment drafts.
+- Methodology v1.0 indicator review panel: 30 indicators, 0–4 ratings, rationale and verified same-project evidence.
+- Draft-only v1.0 readiness preview; preview is not saved, certified or published.
+- Staff role management for existing Auth profiles (reader, reviewer, administrator).
+- Research Lead assignment and two-stage assessment approval history.
+- Database-enforced assessment workflow: draft → in_review → published; three distinct people are required (preparer, independent reviewer, Research Lead).
+- Database publication gate checks all 30 rated indicators, verified same-project evidence, active approval eligibility, published project status and unresolved critical risks. The database calculates the final score on publication.
+- Approval records are append-only; a rejected assessment version cannot be published and requires a new version.
 
 ## Methodology status
 - AhplaX Trust Score Methodology v1.0 is documented in docs/RESEARCH_METHODOLOGY.md.
-- Status: Proposed v1.0 — pilot validation and independent approval pending.
-- The six dimension weights total 100%; indicator-level criteria, evidence standards, scoring anchors, coverage rules, and publication safeguards are documented.
-- The current Admin Console stores one score per dimension. It does not yet capture the five separate indicators per dimension or enforce the full v1.0 indicator coverage rules.
-- The current preview function is not proof of full v1.0 compliance. Do not publish an overall Trust Score until the database, Admin Console, independent reviewer workflow, and publication gates implement and pass the v1.0 requirements.
+- Status: Proposed v1.0 — pilot validation and independent methodology approval still pending.
+- The software workflow enforces evidence and approval rules, but does not establish that the methodology is empirically predictive or independently validated.
+- No project has been researched or rated yet. The live database currently has no published project assessments.
 
 ## Not yet implemented
+- Public project research pages that render published Trust Scores and full evidence history.
+- Project profile publishing workflow in the Admin Console.
+- Evidence freshness / expiry rules enforced automatically.
+- Independent security testing, MFA enrollment flow, monitoring, backups and production hardening.
 - Account-based watchlist sync and alerts.
-- Project profiles backed by independently reviewed research.
-- Live Trust Intelligence scores and risk ratings.
-- Assessment approval and public publishing remain unavailable.
-- Independent assessment approval, Research Lead sign-off, and secure publication gates.
-- Independent security testing, MFA enrollment flow, monitoring, backups, and production hardening.
 - PDF report generation, developer API and academy course delivery.
 
 ## Data integrity rules
@@ -33,7 +33,8 @@
 - Never fabricate project identities, audit reports, team verification, evidence or scores.
 - Display a clear unavailable / not assessed state when evidence is insufficient.
 - Keep source URLs, reviewer, verification date, methodology version and limitations with every published assessment.
-- Treat third-party market data as approximate and subject to provider availability and rate limits.
+- Missing evidence is unknown, not a zero score and not proof of fraud.
+- A Trust Score is a research summary, not a guarantee of safety or returns.
 
 ## Watchlist and comparison limitations
-The current watchlist uses browser localStorage and stays on this device/browser. It is not an account feature and may be cleared by browser settings. Comparison currently shows market data only; trust and risk comparisons will require reviewed project assessments.
+The current watchlist uses browser localStorage and stays on this device/browser. It is not an account feature and may be cleared by browser settings. Comparison currently shows market data only; trust and risk comparisons require reviewed project assessments.

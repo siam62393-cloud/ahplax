@@ -130,4 +130,31 @@ async function reviewEvidence(id,status,projectId){const note=window.prompt('Add
 const dimensionWeights={transparency:20,security_evidence:20,tokenomics:15,team_verification:15,development_activity:15,documentation:15};
 $('dimensionAssessment').addEventListener('change',async e=>{const assessmentId=e.target.value;const evidence=$('dimensionEvidence');evidence.replaceChildren(new Option('Select verified evidence',''));$('dimensionList').replaceChildren();if(!assessmentId)return;const {data:a}=await supabase.from('assessments').select('project_id').eq('id',assessmentId).maybeSingle();if(!a)return;const {data:ev,error}=await supabase.from('evidence_sources').select('id,title,kind,checked_at').eq('project_id',a.project_id).eq('status','verified');if(error){message('dimensionMessage',error.message,true);return;}(ev||[]).forEach(x=>evidence.add(new Option(x.title+' · '+x.kind,x.id)));await loadDimensions(assessmentId);});
 async function loadDimensions(assessmentId){const list=$('dimensionList');list.replaceChildren(safeText('p','Loading dimension reviews…','muted'));const {data,error}=await supabase.from('assessment_dimensions').select('dimension_key,dimension_name,proposed_weight,score,rationale,evidence_summary,evidence_source_id').eq('assessment_id',assessmentId).order('dimension_key');list.replaceChildren();if(error){list.append(safeText('p',error.message,'message error'));return;}if(!data?.length){list.append(safeText('p','No dimension reviews saved yet.','muted'));return;}data.forEach(d=>{const card=safeText('article','','project-item');card.append(safeText('strong',d.dimension_name+' · '+d.proposed_weight+'%'));card.append(safeText('div',d.score===null?'Not scored':d.score+'/100','project-meta'));card.append(safeText('p',d.rationale,'muted'));list.append(card);});}
+
+$('previewAssessment').addEventListener('click',async()=>{
+  const assessmentId=$('dimensionAssessment').value;
+  const result=$('previewResult'); result.replaceChildren();
+  if(!assessmentId){message('previewMessage','Select an assessment first.',true);return;}
+  message('previewMessage','Checking evidence and calculating a draft-only preview…');
+  const {data,error}=await supabase.rpc('ahplax_preview_assessment',{p_assessment_id:assessmentId});
+  if(error){message('previewMessage','Preview unavailable: '+error.message,true);return;}
+  const preview=data||{};
+  if(!preview.ready){
+    message('previewMessage','Assessment is not ready. No score calculated.',true);
+    const card=safeText('article','','project-item');
+    card.append(safeText('strong','Readiness check'));
+    card.append(safeText('p',preview.reason||'Complete all six evidence-linked dimension reviews.','muted'));
+    if(preview.dimension_count!==undefined) card.append(safeText('div','Completed dimensions: '+preview.dimension_count+'/6','project-meta'));
+    if(preview.evidence_coverage!==undefined) card.append(safeText('div','Evidence coverage: '+preview.evidence_coverage+'%','project-meta'));
+    result.append(card); return;
+  }
+  message('previewMessage','Preview calculated successfully. This is not a published or certified rating.');
+  const card=safeText('article','','project-item');
+  card.append(safeText('strong','Draft Trust Score Preview'));
+  card.append(safeText('div',Number(preview.preview_score).toFixed(2)+'/100','project-meta'));
+  card.append(safeText('div','Evidence coverage: '+preview.evidence_coverage+'% · Dimensions: '+preview.dimension_count+'/6','project-meta'));
+  card.append(safeText('p','Calculated from the six proposed weighted dimensions and currently verified evidence. Admin review and independent validation are still required.','muted'));
+  result.append(card);
+});
+
 $('dimensionForm').addEventListener('submit',async e=>{e.preventDefault();const assessmentId=$('dimensionAssessment').value;const key=$('dimensionKey').value;const labels={transparency:'Transparency',security_evidence:'Security evidence',tokenomics:'Tokenomics',team_verification:'Team verification',development_activity:'Development activity',documentation:'Documentation'};message('dimensionMessage','Saving dimension review…');const {data:assessment,error:ae}=await supabase.from('assessments').select('status,project_id').eq('id',assessmentId).maybeSingle();if(ae||!assessment){message('dimensionMessage',ae?.message||'Assessment not found.',true);return;}if(assessment.status!=='draft'){message('dimensionMessage','Only draft assessments can be edited.',true);return;}const {data:ev,error:ee}=await supabase.from('evidence_sources').select('id,status,project_id').eq('id',$('dimensionEvidence').value).maybeSingle();if(ee||ev?.status!=='verified'||ev?.project_id!==assessment.project_id){message('dimensionMessage','Verified evidence from the same project is required.',true);return;}const payload={assessment_id:assessmentId,evidence_source_id:ev.id,dimension_key:key,dimension_name:labels[key],proposed_weight:dimensionWeights[key],score:Number($('dimensionScore').value),rationale:$('dimensionRationale').value.trim(),evidence_summary:$('dimensionEvidenceSummary').value.trim()};const {error}=await supabase.from('assessment_dimensions').upsert(payload,{onConflict:'assessment_id,dimension_key'});if(error){message('dimensionMessage',error.message,true);return;}message('dimensionMessage','Dimension review saved to draft. Overall score remains unpublished.');await loadDimensions(assessmentId);});

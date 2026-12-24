@@ -1037,5 +1037,5 @@ $('importTokenUnlockCandidates')?.addEventListener('click',importTokenUnlockCand
 const previousVerifyAdminForUnlock=verifyAdmin;
 verifyAdmin=async function(user){
  await previousVerifyAdminForUnlock(user);
- if(dashboard&&!dashboard.hidden&&['admin','reviewer'].includes(currentProfileRole))await loadTokenUnlockCandidates();
+ if(dashboard&&!dashboard.hidden&&['admin','reviewer'].includes(currentProfileRole)){ $('importTokenUnlockCandidates').hidden=currentProfileRole!=='admin'; await loadTokenUnlockCandidates(); }
 };

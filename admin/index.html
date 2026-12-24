@@ -96,11 +96,17 @@
 </section>
 <section class="panel research-panel" id="staffAccessPanel" hidden>
 <div class="panel-head"><div><p class="eyebrow">ACCESS CONTROL</p><h2>Manage reviewers & Research Leads</h2></div></div>
+<div class="notice subdued"><b>Invite an independent reviewer</b><p>Send a one-time Supabase Auth invitation. The invitee creates their own password; AhplaX never asks the administrator to set or view it. After the invitation is sent, the account receives the Reviewer role automatically.</p></div>
+<form id="reviewerInviteForm" class="project-form">
+<label class="wide">Reviewer email address<input id="reviewerInviteEmail" type="email" maxlength="254" autocomplete="email" required placeholder="reviewer@example.com"></label>
+<label class="wide">Display name (optional)<input id="reviewerInviteName" type="text" maxlength="80" autocomplete="name" placeholder="Reviewer name"></label>
+<div class="wide"><button id="sendReviewerInvite" class="primary" type="submit">Send reviewer invitation</button><p id="reviewerInviteMessage" class="message" role="status"></p></div>
+</form>
 <label>Existing user profile<select id="staffProfileSelect"><option value="">Loading profiles…</option></select></label>
 <label>Staff role<select id="staffRoleSelect"><option value="reader">Reader</option><option value="reviewer">Reviewer</option><option value="admin">Administrator</option></select></label>
 <div class="workflow-actions"><button id="saveStaffRole" class="secondary" type="button">Save staff role</button><button id="assignResearchLead" class="secondary" type="button">Assign as Research Lead</button></div>
 <p id="staffAccessMessage" class="message" role="status"></p>
-<p class="muted">Only an administrator can change roles or assign a Research Lead. Create the user's account first in Supabase Auth; their profile must exist here. Keep the preparer, independent reviewer, and Research Lead as separate people.</p>
+<p class="muted">Only an administrator can change roles or assign a Research Lead. Use the invitation form above to create a new Reviewer account. Existing accounts can still be assigned roles here. Keep the preparer, independent reviewer, and Research Lead as separate people.</p>
 <div id="staffProfilesList" class="project-list"></div>
 </section>
 <section class="panel research-panel"><div class="panel-head"><div><p class="eyebrow">RISK REGISTER</p><h2>Add risk finding</h2></div></div>

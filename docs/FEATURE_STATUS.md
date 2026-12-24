@@ -6,6 +6,7 @@
 - Browser-local watchlist and market-data comparison.
 - Trust methodology and research disclosure pages.
 - Supabase Admin Console with draft projects, evidence submission/review, risk findings and assessment drafts.
+- Public Research Library at `/research/` with published project profiles and assessment detail pages.
 - Methodology v1.0 indicator review panel: 30 indicators, 0–4 ratings, rationale and verified same-project evidence.
 - Draft-only v1.0 readiness preview; preview is not saved, certified or published.
 - Staff role management for existing Auth profiles (reader, reviewer, administrator).
@@ -22,8 +23,9 @@
 - No project has been researched or rated yet. The live database currently has no published project assessments.
 
 ## Not yet implemented
-- Public project research pages that render published Trust Scores and full evidence history.
+- Public Research Library is implemented; no project assessment has yet been published in the live database, so no Trust Score pages are populated.
 - Evidence freshness / expiry rules enforced automatically.
+- Public display of approval identities and approval comments.
 - Independent security testing, MFA enrollment flow, monitoring, backups and production hardening.
 - Account-based watchlist sync and alerts.
 - PDF report generation, developer API and academy course delivery.

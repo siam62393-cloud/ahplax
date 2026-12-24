@@ -85,52 +85,88 @@ async function loadEvidenceFreshness() {
 }
 $('refreshFreshness').addEventListener('click', loadEvidenceFreshness);
 
-const TOP20_OWNERSHIP_SOURCE_IDS=[
- '8b1322bd-d6a7-4bc2-91b4-af14a820da6d','7c96de7f-442f-4d48-8255-9b2c7f841d43',
- 'ccd15af3-7975-4ca8-a1ff-3a546fd2d5d0','a5848b59-71a9-4384-8bc9-b5e26b0c53ae',
- '38ae7e3a-fe76-4a12-9825-2559c7b3fda7','5736db22-1acb-4ed0-8479-e5bacb2112dd',
- '4c0a0d47-2693-4892-ad92-2686336995b1','835bb469-95b9-4c0c-8c84-f3c260b314c8',
- 'ac007c77-913b-4c8c-a344-27935c314b72','5ecf37c6-5ecd-424b-be38-91d23723dc2d',
- '5b97ffc6-e1d3-46c0-9061-8b6db2285097','853b52d5-0f4b-43d7-b4e5-55fd01ef2452',
- '0b83828d-9f44-464d-b4cb-461b5339c3ac','0dccc3fe-4616-40d8-95ec-9b5444df7b50',
- '2981a925-0422-45ef-a617-ff9caee0d9d1','75d094b5-c55e-4bbd-a122-71e1cf3562de',
- '4775b345-d2ab-4ea7-9984-41f30c994f67','72ae192c-2a6a-4b1b-a090-ff420db491b5',
- 'a2ac68a5-f793-44f1-9b8b-8adb2682611a','c7c6269f-df9f-48e9-b078-6b01c1ae19fc'
+const TOP20_OWNERSHIP_SOURCES=[
+ ['BTC','8b1322bd-d6a7-4bc2-91b4-af14a820da6d'],['ETH','7c96de7f-442f-4d48-8255-9b2c7f841d43'],
+ ['USDT','ccd15af3-7975-4ca8-a1ff-3a546fd2d5d0'],['USDC','a5848b59-71a9-4384-8bc9-b5e26b0c53ae'],
+ ['BNB','38ae7e3a-fe76-4a12-9825-2559c7b3fda7'],['XRP','5736db22-1acb-4ed0-8479-e5bacb2112dd'],
+ ['SOL','4c0a0d47-2693-4892-ad92-2686336995b1'],['FIGR_HELOC','835bb469-95b9-4c0c-8c84-f3c260b314c8'],
+ ['TRX','ac007c77-913b-4c8c-a344-27935c314b72'],['AVAX','5ecf37c6-5ecd-424b-be38-91d23723dc2d'],
+ ['DOGE','5b97ffc6-e1d3-46c0-9061-8b6db2285097'],['LEO','853b52d5-0f4b-43d7-b4e5-55fd01ef2452'],
+ ['XMR','0b83828d-9f44-464d-b4cb-461b5339c3ac'],['DOT','0dccc3fe-4616-40d8-95ec-9b5444df7b50'],
+ ['POL','2981a925-0422-45ef-a617-ff9caee0d9d1'],['LINK','75d094b5-c55e-4bbd-a122-71e1cf3562de'],
+ ['XLM','4775b345-d2ab-4ea7-9984-41f30c994f67'],['USDS','72ae192c-2a6a-4b1b-a090-ff420db491b5'],
+ ['USDE','a2ac68a5-f793-44f1-9b8b-8adb2682611a'],['DAI','c7c6269f-df9f-48e9-b078-6b01c1ae19fc']
 ];
 async function loadTop20Ownership(){
- const list=$('top20OwnershipList'),summary=$('top20OwnershipSummary');
- if(!list||!summary)return;
+ const list=$('top20OwnershipList'),summary=$('top20OwnershipSummary'),button=$('refreshTop20Ownership');
+ if(!list||!summary||!button)return;
+ button.disabled=true;button.textContent='Loading…';
  list.replaceChildren(safeText('p','Loading Top 20 ownership details…','muted'));
- const {data:src,error}=await supabase.from('evidence_sources')
-  .select('id,project_id,title,source_url,publisher,status,ownership_confidence,ownership_verification_basis,ownership_limitations,ownership_checked_at')
-  .in('id',TOP20_OWNERSHIP_SOURCE_IDS);
- if(error){list.replaceChildren(safeText('p','Could not load ownership details: '+error.message,'message error'));message('top20OwnershipMessage','Ownership data unavailable.',true);return;}
- const projectIds=[...new Set((src||[]).map(x=>x.project_id))];
- const {data:projects,error:projectError}=await supabase.from('projects').select('id,ticker,name').in('id',projectIds);
- if(projectError){list.replaceChildren(safeText('p','Could not load project labels: '+projectError.message,'message error'));message('top20OwnershipMessage','Project labels unavailable.',true);return;}
- const projectById=new Map((projects||[]).map(p=>[p.id,p]));
- const rows=(src||[]).map(x=>({...x,project:projectById.get(x.project_id)}))
-  .sort((a,b)=>(a.project?.ticker||'').localeCompare(b.project?.ticker||''));
- const counts={high:0,medium:0,low:0,verified:0};
- rows.forEach(x=>{if(Object.hasOwn(counts,x.ownership_confidence))counts[x.ownership_confidence]++;if(x.status==='verified')counts.verified++;});
- summary.replaceChildren();
- [['High confidence',counts.high],['Medium confidence',counts.medium],['Low confidence',counts.low],['Evidence verified',counts.verified]].forEach(([label,value])=>{
-  const card=safeText('article','');card.append(safeText('span',label),safeText('b',String(value)));summary.append(card);
- });
- list.replaceChildren();
- if(!rows.length){list.append(safeText('p','No matching Top 20 evidence sources found.','muted'));}
- rows.forEach(item=>{
-  const card=safeText('article','','project-item');
-  const ticker=item.project?.ticker||'Unknown project';
-  card.append(safeText('strong',ticker+' · '+item.title));
-  card.append(safeText('div',(item.publisher||'Publisher not recorded')+' · Ownership confidence: '+(item.ownership_confidence||'Not assessed')+' · Evidence status: '+item.status,'project-meta'));
-  card.append(safeText('p','Verification basis: '+(item.ownership_verification_basis||'Not recorded.'),'muted'));
-  card.append(safeText('p','Limitations: '+(item.ownership_limitations||'Not recorded.'),'muted'));
-  if(item.ownership_checked_at)card.append(safeText('small','Ownership research checked '+new Date(item.ownership_checked_at).toLocaleDateString(),'muted'));
-  const link=document.createElement('a');link.href=item.source_url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open evidence source';card.append(link);
-  list.append(card);
- });
- message('top20OwnershipMessage','Loaded '+rows.length+' of 20 selected Top 20 evidence sources. Ownership confidence is informational only; evidence status remains independently reviewed.');
+ message('top20OwnershipMessage','Loading ownership details…');
+ try{
+  const ids=TOP20_OWNERSHIP_SOURCES.map(([,id])=>id);
+  const {data:src,error}=await supabase.from('evidence_sources')
+   .select('id,project_id,title,source_url,publisher,status,ownership_confidence,ownership_verification_basis,ownership_limitations,ownership_checked_at')
+   .in('id',ids);
+  if(error)throw new Error('Evidence query failed: '+error.message);
+  const records=src||[];
+  const projectIds=[...new Set(records.map(x=>x.project_id).filter(Boolean))];
+  let projects=[];
+  if(projectIds.length){
+   const result=await supabase.from('projects').select('id,ticker,name').in('id',projectIds);
+   if(result.error)throw new Error('Project labels query failed: '+result.error.message);
+   projects=result.data||[];
+  }
+  const projectById=new Map(projects.map(p=>[p.id,p]));
+  const sourceById=new Map(records.map(x=>[x.id,x]));
+  const rows=TOP20_OWNERSHIP_SOURCES.map(([ticker,id])=>{
+   const item=sourceById.get(id);
+   return item?{...item,ticker:projectById.get(item.project_id)?.ticker||ticker,projectName:projectById.get(item.project_id)?.name||ticker}:{id,ticker,missing:true};
+  });
+  const counts={high:0,medium:0,low:0,unknown:0,verified:0,missing:0};
+  rows.forEach(x=>{
+   if(x.missing){counts.missing++;return;}
+   if(['high','medium','low'].includes(x.ownership_confidence))counts[x.ownership_confidence]++;
+   else counts.unknown++;
+   if(x.status==='verified')counts.verified++;
+  });
+  summary.replaceChildren();
+  [['High confidence',counts.high],['Medium confidence',counts.medium],['Low confidence',counts.low],['Not assessed',counts.unknown],['Missing source',counts.missing],['Evidence verified',counts.verified]].forEach(([label,value])=>{
+   const card=safeText('article','');card.append(safeText('span',label),safeText('b',String(value)));summary.append(card);
+  });
+  list.replaceChildren();
+  rows.forEach(item=>{
+   const card=safeText('article','','project-item');
+   if(item.missing){
+    card.append(safeText('strong',item.ticker+' · Source record missing'));
+    card.append(safeText('p','No matching evidence_sources row was returned for this Top 20 source ID. Check source record existence and reviewer/admin read permissions.','muted'));
+    list.append(card);return;
+   }
+   card.append(safeText('strong',item.ticker+' · '+(item.title||'Untitled evidence source')));
+   const confidence=['high','medium','low'].includes(item.ownership_confidence)?item.ownership_confidence.toUpperCase():'NOT ASSESSED';
+   card.append(safeText('div',(item.publisher||'Publisher not recorded')+' · Ownership confidence: '+confidence+' · Evidence status: '+(item.status||'unknown'),'project-meta'));
+   card.append(safeText('p','Verification basis: '+(item.ownership_verification_basis?.trim()||'Not recorded — ownership basis needs review.'),'muted'));
+   card.append(safeText('p','Limitations: '+(item.ownership_limitations?.trim()||'Not recorded — limitations need review.'),'muted'));
+   if(item.ownership_checked_at){
+    const checked=new Date(item.ownership_checked_at);
+    card.append(safeText('small','Ownership research checked '+(Number.isNaN(checked.getTime())?'(invalid date)':checked.toLocaleString()),'muted'));
+   }else card.append(safeText('small','Ownership research date not recorded.','muted'));
+   if(item.source_url){
+    try{const url=new URL(item.source_url);if(url.protocol==='https:'||url.protocol==='http:'){const link=document.createElement('a');link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open evidence source';card.append(link);}}
+    catch{card.append(safeText('small','Source URL is invalid.','muted'));}
+   }else card.append(safeText('small','Source URL not recorded.','muted'));
+   list.append(card);
+  });
+  const basisMissing=rows.filter(x=>!x.missing&&(!x.ownership_verification_basis?.trim()||!x.ownership_limitations?.trim())).length;
+  message('top20OwnershipMessage','Loaded '+(20-counts.missing)+' of 20 source records. '+counts.missing+' missing; '+counts.unknown+' without a confidence level; '+basisMissing+' with incomplete basis/limitations. Evidence verification remains independent.');
+ }catch(error){
+  list.replaceChildren(safeText('p','Could not load Top 20 ownership details: '+(error?.message||String(error)),'message error'));
+  summary.replaceChildren();
+  [['High confidence','—'],['Medium confidence','—'],['Low confidence','—'],['Not assessed','—'],['Missing source','—'],['Evidence verified','—']].forEach(([label,value])=>{const card=safeText('article','');card.append(safeText('span',label),safeText('b',value));summary.append(card);});
+  message('top20OwnershipMessage','Ownership panel failed to load. Use Refresh Sources to retry. '+(error?.message||String(error)),true);
+ }finally{
+  button.disabled=false;button.textContent='Refresh sources';
+ }
 }
 $('refreshTop20Ownership').addEventListener('click',loadTop20Ownership);
 

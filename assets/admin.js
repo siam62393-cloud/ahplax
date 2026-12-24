@@ -299,7 +299,6 @@ $('saveStaffRole').addEventListener('click',async()=>{
 $('assignResearchLead').addEventListener('click',async()=>{
  const userId=$('staffProfileSelect').value;
  if(!userId){message('staffAccessMessage','Select a user profile first.',true);return;}
- if(userId===currentUser.id){message('staffAccessMessage','The assessment preparer cannot approve their own work. Assign a separate Research Lead.',true);return;}
  const {data:profile,error:pe}=await supabase.from('profiles').select('role').eq('id',userId).maybeSingle();
  if(pe||!profile||!['reviewer','admin'].includes(profile.role)){message('staffAccessMessage','Set this user to Reviewer or Administrator before assigning Research Lead.',true);return;}
  const {error}=await supabase.from('research_lead_assignments').insert({user_id:userId,assigned_by:currentUser.id});

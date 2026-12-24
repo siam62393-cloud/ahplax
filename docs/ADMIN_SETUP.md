@@ -102,3 +102,8 @@ Sign in with the administrator account. The page checks `profiles.role` and perm
 - MFA enrollment flow, password reset UI, rate-limit configuration, backups, monitoring, independent security review, or formal penetration test.
 
 Do not publish projects or assessments until their sources and content have been independently reviewed. A Trust Score is not a safety guarantee. The interface does not create or calculate Trust Scores automatically.
+
+
+### Reviewer invitation rate limit
+
+The `invite-reviewer` Edge Function enforces an atomic database-backed limit of **5 invitation attempts per administrator per 15-minute window**. Requests above the limit receive HTTP `429` and a `Retry-After` header. The counter is stored in the private `reviewer_invite_rate_limits` table; only the server-side `service_role` can execute the limiter RPC. If the database limiter is unavailable, the function fails closed with HTTP `503` and does not send an invitation. Invalid email addresses are rejected before consuming a rate-limit slot.

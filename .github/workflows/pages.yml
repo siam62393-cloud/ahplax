@@ -39,6 +39,8 @@ jobs:
         run: node scripts/test-public-claim-ledger.mjs
       - name: Test authenticated bulk claim importer
         run: node scripts/test-bulk-claim-import.mjs
+      - name: Test Top 20 ownership panel loading and fallbacks
+        run: node scripts/test-top20-ownership-panel.mjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload static site

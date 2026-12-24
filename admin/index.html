@@ -54,7 +54,14 @@
 <div class="wide"><p class="muted">This creates a draft only. No numeric score is generated. Add verified evidence and dimension rationales before any review or publication.</p><button class="primary" type="submit">Create assessment draft</button><p id="assessmentMessage" class="message" role="status"></p></div></form>
 <div id="assessmentList" class="project-list"></div></section>
 
-<section class="panel research-panel"><div class="panel-head"><div><p class="eyebrow">DIMENSION REVIEW</p><h2>Score a trust dimension</h2></div></div>
+<section class="panel research-panel">
+<div class="panel-head"><div><p class="eyebrow">METHODOLOGY v1.0 · 30 INDICATORS</p><h2>Indicator-level evidence review</h2></div></div>
+<label>Assessment<select id="indicatorAssessment" required><option value="">Select assessment</option></select></label>
+<p class="muted">Rate each indicator from 0–4 only when verified evidence supports a judgement. Leave it as “Unknown / not rated” when evidence is insufficient. Every rated indicator needs a verified source from the same project and a written rationale.</p>
+<div id="indicatorReviewList" class="project-list"><p class="muted">Select an assessment to load its 30 indicators.</p></div>
+<div class="preview-tools"><button id="previewV1Assessment" class="secondary" type="button">Check v1.0 readiness & preview</button><p id="previewV1Message" class="message" role="status"></p><div id="previewV1Result" class="project-list" aria-live="polite"></div></div>
+</section>
+<section hidden class="panel research-panel"><div class="panel-head"><div><p class="eyebrow">LEGACY DIMENSION REVIEW · NOT USED BY METHODOLOGY v1.0</p><h2>Score a trust dimension</h2></div></div>
 <form id="dimensionForm" class="project-form">
 <label>Assessment<select id="dimensionAssessment" required><option value="">Select assessment</option></select></label>
 <label>Dimension<select id="dimensionKey" required><option value="transparency">Transparency · 20%</option><option value="security_evidence">Security evidence · 20%</option><option value="tokenomics">Tokenomics · 15%</option><option value="team_verification">Team verification · 15%</option><option value="development_activity">Development activity · 15%</option><option value="documentation">Documentation · 15%</option></select></label>
@@ -65,7 +72,7 @@
 <div class="wide"><button class="primary" type="submit">Save dimension review</button><p id="dimensionMessage" class="message" role="status"></p></div></form>
 <div id="dimensionList" class="project-list"></div>
 <div class="preview-tools"><button id="previewAssessment" class="secondary" type="button">Check readiness & preview draft score</button><p id="previewMessage" class="message" role="status"></p><div id="previewResult" class="project-list" aria-live="polite"></div></div>
-<p class="muted">The weights are proposed draft weights. This tool stores dimension reviews but does not publish or certify an overall score.</p></section>
+<p class="muted">Legacy six-row dimension records are retained for audit history only. Methodology v1.0 uses the 30 indicator reviews above; legacy rows are not included in the v1.0 preview.</p></section>
 <section class="panel research-panel"><div class="panel-head"><div><p class="eyebrow">RISK REGISTER</p><h2>Add risk finding</h2></div></div>
 <form id="riskForm" class="project-form">
 <label>Assessment<select id="riskAssessment" required><option value="">Select assessment</option></select></label>

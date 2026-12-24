@@ -19,6 +19,14 @@
 - Approval records are append-only; a rejected assessment version cannot be published and requires a new version.
 - Assessment insertions are forced to start as drafts; assessment content is locked after submission and published records cannot be edited (only withdrawn).
 
+## Trust Score automated QA
+- pgTAP regression suite: `supabase/tests/trust_score_qa.sql`.
+- GitHub Actions workflow: `.github/workflows/trust-score-qa.yml`; runs on pushes and pull requests that change Supabase files, and can be started manually.
+- Coverage: 30-indicator parity between preview and publication functions, six dimension weights and 100% total, missing evidence, expired evidence, wrong-project evidence, pending evidence, unknown vs. evidence-backed zero, rating range 0–4, 57.5 weighted fixture, one-decimal rounding boundaries, and incomplete-assessment blocking.
+- Fix included: draft preview now requires linked evidence `review_due_at > now()`; expired evidence cannot contribute to preview readiness or score.
+- QA was run against the connected database in a rolled-back transaction: all 15 pgTAP assertions passed; no fixture records were persisted.
+- The automated GitHub Actions run is the CI confirmation; local Docker/CLI execution is not claimed from this editor session.
+
 ## Methodology status
 - AhplaX Trust Score Methodology v1.0 is documented in docs/RESEARCH_METHODOLOGY.md.
 - Status: Proposed v1.0 — pilot validation and independent methodology approval still pending.

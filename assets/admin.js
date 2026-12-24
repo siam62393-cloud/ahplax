@@ -409,6 +409,41 @@ $('previewAssessment').addEventListener('click',async()=>{
 $('dimensionForm').addEventListener('submit',async e=>{e.preventDefault();const assessmentId=$('dimensionAssessment').value;const key=$('dimensionKey').value;const labels={transparency:'Transparency',security_evidence:'Security evidence',tokenomics:'Tokenomics',team_verification:'Team verification',development_activity:'Development activity',documentation:'Documentation'};message('dimensionMessage','Saving dimension review…');const {data:assessment,error:ae}=await supabase.from('assessments').select('status,project_id').eq('id',assessmentId).maybeSingle();if(ae||!assessment){message('dimensionMessage',ae?.message||'Assessment not found.',true);return;}if(assessment.status!=='draft'){message('dimensionMessage','Only draft assessments can be edited.',true);return;}const {data:ev,error:ee}=await supabase.from('evidence_sources').select('id,status,project_id').eq('id',$('dimensionEvidence').value).maybeSingle();if(ee||ev?.status!=='verified'||ev?.project_id!==assessment.project_id){message('dimensionMessage','Verified evidence from the same project is required.',true);return;}const payload={assessment_id:assessmentId,evidence_source_id:ev.id,dimension_key:key,dimension_name:labels[key],proposed_weight:dimensionWeights[key],score:Number($('dimensionScore').value),rationale:$('dimensionRationale').value.trim(),evidence_summary:$('dimensionEvidenceSummary').value.trim()};const {error}=await supabase.from('assessment_dimensions').upsert(payload,{onConflict:'assessment_id,dimension_key'});if(error){message('dimensionMessage',error.message,true);return;}message('dimensionMessage','Dimension review saved to draft. Overall score remains unpublished.');await loadDimensions(assessmentId);});
 
 
+
+$('runReviewerRateLimitTest').addEventListener('click',async()=>{
+ if(currentProfileRole!=='admin'){message('reviewerRateLimitTestMessage','Only an administrator can run this test.',true);return;}
+ const button=$('runReviewerRateLimitTest');
+ button.disabled=true;button.textContent='Testing rate limiter…';
+ message('reviewerRateLimitTestMessage','Running six isolated test requests. No invitation email will be sent.');
+ const runId=crypto.randomUUID();
+ const results=[];
+ try{
+  for(let attempt=1;attempt<=6;attempt++){
+   const {data,error}=await supabase.functions.invoke('reviewer-invite-rate-limit-test',{body:{test_run_id:runId}});
+   if(!error && data?.status===200 && data?.allowed===true){
+    results.push({attempt,status:200,remaining:data.remaining});
+    continue;
+   }
+   const status=Number(error?.context?.status||data?.status||0);
+   if(attempt===6 && status===429){
+    results.push({attempt,status:429,remaining:0});
+    break;
+   }
+   throw new Error('Unexpected result on request '+attempt+': HTTP '+status+' '+(data?.error||error?.message||'Unknown response'));
+  }
+  const passed=results.length===6 && results.slice(0,5).every((r,i)=>r.status===200&&r.remaining===4-i) && results[5].status===429;
+  if(passed){
+   message('reviewerRateLimitTestMessage','PASS — requests 1–5 returned HTTP 200; request 6 returned HTTP 429. Isolated test bucket only; no invitation email sent and live invitation quota unchanged.');
+  }else{
+   message('reviewerRateLimitTestMessage','FAIL — unexpected response sequence: '+results.map(r=>'#'+r.attempt+'='+r.status).join(', '),true);
+  }
+ }catch(err){
+  message('reviewerRateLimitTestMessage','Test could not complete: '+(err?.message||'Unknown error'),true);
+ }finally{
+  button.disabled=false;button.textContent='Run 5 + 1 rate-limit test';
+ }
+});
+
 $('reviewerInviteForm').addEventListener('submit',async e=>{
  e.preventDefault();
  if(currentProfileRole!=='admin'){message('reviewerInviteMessage','Only an administrator can invite reviewers.',true);return;}

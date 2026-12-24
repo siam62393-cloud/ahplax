@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const script=fs.readFileSync('scripts/sync-tokenomist.mjs','utf8');
 const workflow=fs.readFileSync('.github/workflows/tokenomist-sync.yml','utf8');
-assert.ok(script.includes('TOKENOMIST_PUBLIC_REDISTRIBUTION_APPROVED'));
+assert.ok(script.includes('TOKENOMIST_PUBLIC_REDISTRIBUTION_APPROVED'));\nassert.ok(script.includes('redistribution_approved:true'), 'licensed candidate feed must carry licence approval metadata');\nassert.ok(script.includes('decimalString') && script.includes('Number.isSafeInteger'), 'token amounts must be precision-checked');\nassert.ok(script.includes('symbol:String(token.symbol||ticker)'), 'provider symbol must come from the uniquely matched token-list record');
 assert.ok(script.includes('TOKENOMIST_API_KEY'));
 assert.ok(script.includes("'x-api-key':API_KEY"), 'API key must be sent only as the documented request header');
 assert.ok(script.includes("review_status:'pending_review'"));

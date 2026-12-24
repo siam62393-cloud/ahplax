@@ -99,7 +99,7 @@ function search(v){const q=v.trim().toLowerCase();if(!q)return;const match=Objec
 // Evidence-gated Token Unlock Calendar. Only independently reviewed, current records are rendered.
 let verifiedUnlockEvents=[],unlockCalendarMonth=new Date();
 const unlockDateKey=value=>String(value||'').slice(0,10);
-const unlockDateObj=value=>{const k=unlockDateKey(value);if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(k))return null;const [y,m,d]=k.split('-').map(Number);const dt=new Date(Date.UTC(y,m-1,d));return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d?dt:null};
+const unlockDateObj=value=>{const k=unlockDateKey(value);if(!/^\d{4}-\d{2}-\d{2}$/.test(k))return null;const [y,m,d]=k.split('-').map(Number);const dt=new Date(Date.UTC(y,m-1,d));return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d?dt:null};
 const unlockFmtAmount=value=>{const n=Number(value);return Number.isFinite(n)&&n>0?new Intl.NumberFormat('en-US',{maximumFractionDigits:4}).format(n):'—'};
 const unlockFmtDate=value=>{const d=unlockDateObj(value);return d?new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}).format(d):'Date unavailable'};
 function unlockRecordIsEligible(e){

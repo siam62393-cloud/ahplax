@@ -4,8 +4,7 @@ const script=fs.readFileSync('scripts/sync-tokenomist.mjs','utf8');
 const workflow=fs.readFileSync('.github/workflows/tokenomist-sync.yml','utf8');
 assert.ok(script.includes('TOKENOMIST_PUBLIC_REDISTRIBUTION_APPROVED'));
 assert.ok(script.includes('TOKENOMIST_API_KEY'));
-assert.ok(script.includes("'x-api-key':API_KEY")===false); // key is supplied as a header, never interpolated into URLs
-assert.ok(script.includes("'x-api-key':API_KEY")||script.includes("'x-api-key':API_KEY".replaceAll("'",'"'))||script.includes("'x-api-key':API_KEY"));
+assert.ok(script.includes("'x-api-key':API_KEY"), 'API key must be sent only as the documented request header');
 assert.ok(script.includes("review_status:'pending_review'"));
 assert.ok(script.includes('public_eligible:false'));
 assert.ok(script.includes("'/unlock/events'"));

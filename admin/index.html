@@ -46,6 +46,33 @@
 <label class="wide">Reviewer note<textarea id="evidenceNote" maxlength="2000" rows="3" placeholder="What does this source establish, and what does it not establish?"></textarea></label>
 <div class="wide"><button class="primary" type="submit">Save as pending evidence</button><p id="evidenceMessage" class="message" role="status"></p></div></form>
 <div id="evidenceList" class="project-list"><p class="muted">Select a project to view its evidence.</p></div><div class="panel-head"><div><p class="eyebrow">INDEPENDENT REVIEW</p><h3>Security evidence decision history</h3></div></div><div id="evidenceReviewHistory" class="project-list"><p class="muted">Select a project to view independent review decisions.</p></div><div class="panel-head"><div><p class="eyebrow">APPEND-ONLY RECORD</p><h3>Evidence change history</h3></div></div><div id="evidenceAuditList" class="project-list"><p class="muted">Select a project to view its evidence history.</p></div></section>
+
+<section class="panel research-panel" id="claimEvidencePanel">
+<div class="panel-head"><div><p class="eyebrow">CLAIM-LEVEL EVIDENCE LEDGER</p><h2>Research claims & supporting passages</h2></div></div>
+<p class="muted">Create one factual claim at a time, link it to the exact source record, and capture a short verbatim passage plus page/section locator and interpretation. A claim cannot be verified until every linked source is independently verified and current. Public visitors only see verified claims for published projects.</p>
+<form id="claimForm" class="project-form">
+<label>Project<select id="claimProject" required><option value="">Select project</option></select></label>
+<label>Claim key<input id="claimKey" maxlength="100" required placeholder="consensus.finality-model"></label>
+<label>Claim category<select id="claimCategory"><option value="overview">Overview</option><option value="architecture">Architecture</option><option value="consensus">Consensus</option><option value="token_utility">Token utility</option><option value="tokenomics">Tokenomics</option><option value="governance">Governance</option><option value="security">Security</option><option value="adoption">Adoption</option><option value="risk">Risk</option><option value="other">Other</option></select></label>
+<label class="wide">Research claim<textarea id="claimText" maxlength="2000" rows="3" required placeholder="Write one specific, testable factual statement. Avoid combining unrelated claims."></textarea></label>
+<label class="wide">Limitations / uncertainty<textarea id="claimLimitations" maxlength="1500" rows="2" placeholder="What does this claim not establish?"></textarea></label>
+<div class="wide"><button class="primary" type="submit">Save claim as Draft</button><p id="claimMessage" class="message" role="status"></p></div>
+</form>
+<div class="claim-passage-form">
+<h3>Attach exact source passage</h3>
+<form id="claimPassageForm" class="project-form">
+<label>Draft claim<select id="passageClaim" required><option value="">Select claim</option></select></label>
+<label>Evidence source<select id="passageEvidence" required><option value="">Select source</option></select></label>
+<label>Relationship<select id="passageRelation"><option value="supports">Supports claim</option><option value="contradicts">Contradicts claim</option><option value="context">Context / limitation</option></select></label>
+<label>Page / section / heading<input id="passageLocator" maxlength="500" required placeholder="Section 3.2, paragraph 2"></label>
+<label class="wide">Exact supporting passage (20–500 characters)<textarea id="passageText" minlength="20" maxlength="500" rows="3" required></textarea></label>
+<label class="wide">Interpretation and scope<textarea id="passageInterpretation" minlength="10" maxlength="1500" rows="2" required placeholder="Explain precisely what this excerpt supports and any scope limitations."></textarea></label>
+<div class="wide"><button class="primary" type="submit">Attach passage</button><p id="passageMessage" class="message" role="status"></p></div>
+</form></div>
+<div class="panel-head"><div><p class="eyebrow">CLAIM REVIEW QUEUE</p><h3>Claims for selected project</h3></div><button id="refreshClaims" class="secondary" type="button">Refresh claims</button></div>
+<div id="claimList" class="project-list"><p class="muted">Select a project to load its claim ledger.</p></div>
+</section>
+
 <section class="panel research-panel"><div class="panel-head"><div><p class="eyebrow">TRUST ASSESSMENT</p><h2>Create assessment draft</h2></div></div>
 <form id="assessmentForm" class="project-form">
 <label>Project<select id="assessmentProject" required><option value="">Select project</option></select></label>

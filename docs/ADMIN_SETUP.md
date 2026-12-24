@@ -12,11 +12,12 @@ The admin interface lives at **/admin/**. It is a static browser app protected b
 
 ## 2. Apply the database migration
 
-Open **SQL Editor** in Supabase and run the complete file:
+Open **SQL Editor** in Supabase and run these files in order:
 
-`supabase/migrations/0001_initial_schema.sql`
+1. `supabase/migrations/0001_initial_schema.sql`
+2. `supabase/migrations/0002_dimension_evidence_link.sql`
 
-Review the migration before running it. It creates profiles, projects, evidence, assessments, risk findings, role-check functions, and RLS policies. Do not seed invented project scores.
+Run each complete file once, in order. Migration 0002 adds a database-enforced link from every scored dimension to verified evidence belonging to the same project. Do not seed invented project scores.
 
 ## 3. Create and promote the first administrator
 
@@ -48,14 +49,15 @@ Sign in with the administrator account. The page checks `profiles.role = 'admin'
 - Supabase email/password sign-in and sign-out.
 - Explicit database role check for admin.
 - Project list and counts.
-- Create project records with draft or published status.
+- Create project records as drafts.
+- Add evidence records and review them as verified or rejected with a reviewer note.
+- Create assessment drafts, add risk findings, and save dimension reviews backed by verified evidence.
 - RLS remains the authorization boundary; the browser role check is only a user-interface gate.
 
 ## Not yet included
 
 - Admin user/role management UI.
-- Evidence and audit report management UI.
-- Trust assessment and risk finding editor.
+- Overall score calculation, assessment approval and publication controls.
 - Immutable audit-log write workflow.
 - MFA enrollment flow, password reset UI, rate-limit configuration, backups, monitoring, independent security review, or formal penetration test.
 

@@ -71,7 +71,17 @@ async function loadProjects() {
     card.append(safeText('strong',project.name));
     const meta=safeText('div','', 'project-meta');
     meta.append(safeText('span',project.ticker || 'No ticker'),safeText('span','/'+project.slug),safeText('span',project.status,'status'));
-    card.append(meta); list.append(card);
+    card.append(meta);
+    if(currentProfileRole==='admin' && project.status==='draft'){
+      const publishProject=document.createElement('button');publishProject.type='button';publishProject.className='secondary';publishProject.textContent='Mark project profile as public';
+      publishProject.addEventListener('click',async()=>{
+        if(!window.confirm('Make this project profile public? This does not publish a Trust Score.'))return;
+        const {error}=await supabase.from('projects').update({status:'published'}).eq('id',project.id).eq('status','draft');
+        if(error){window.alert(error.message);return;}await loadProjects();
+      });
+      card.append(publishProject);
+    }
+    list.append(card);
   }
 }
 $('refreshProjects').addEventListener('click',loadProjects);
@@ -268,10 +278,15 @@ async function loadStaffProfiles(){
  const {data,error}=await supabase.from('profiles').select('id,display_name,role').order('created_at',{ascending:true});
  const select=$('staffProfileSelect');select.replaceChildren(new Option('Select user profile',''));
  if(error){message('staffAccessMessage',error.message,true);return;}
- (data||[]).forEach(p=>select.add(new Option((p.display_name||'User')+' · '+p.role+' · '+p.id.slice(0,8),p.id)));
+ staffProfilesCache=data||[];
+ staffProfilesCache.forEach(p=>select.add(new Option((p.display_name||'User')+' · '+p.role+' · '+p.id.slice(0,8),p.id)));
  const list=$('staffProfilesList');list.replaceChildren();
  (data||[]).forEach(p=>{const card=safeText('article','','project-item');card.append(safeText('strong',p.display_name||'Unnamed user'));card.append(safeText('div',p.id+' · '+p.role,'project-meta'));list.append(card);});
 }
+$('staffProfileSelect').addEventListener('change',()=>{
+ const selected=staffProfilesCache.find(p=>p.id===$('staffProfileSelect').value);
+ if(selected)$('staffRoleSelect').value=selected.role;
+});
 $('saveStaffRole').addEventListener('click',async()=>{
  const userId=$('staffProfileSelect').value,role=$('staffRoleSelect').value;
  if(!userId){message('staffAccessMessage','Select a user profile first.',true);return;}

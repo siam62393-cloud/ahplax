@@ -1019,13 +1019,15 @@ async function importTokenUnlockCandidateFeed(){
   for(const event of feed.events){
    const ticker=String(event.ticker||'').toUpperCase(),matches=byTicker.get(ticker)||[];
    if(matches.length!==1){skipped.push(ticker+': '+(matches.length?'ambiguous project ticker':'no exact AhplaX project ticker'));continue;}
+   const providerSymbol=String(event.symbol||ticker).toUpperCase();
+   if(providerSymbol!==ticker){skipped.push(ticker+': provider symbol mismatch ('+providerSymbol+')');continue;}
    const tokenId=String(event.tokenomist_token_id||'');
    const sourceUrl=tokenUnlockSafeUrl('https://api.tokenomist.ai/v4/unlock/events?tokenId='+encodeURIComponent(tokenId));
    if(!tokenId||!sourceUrl||!Number.isFinite(Date.parse(event.unlock_date))||!Number.isFinite(Number(event.token_amount))||Number(event.token_amount)<=0){skipped.push(ticker+': invalid event fields');continue;}
    rows.push({
     candidate_key:String(event.candidate_id||[ticker,event.unlock_date,event.token_amount].join(':')).slice(0,240),
     project_id:matches[0].id,ticker,provider_project_name:String(event.project_name||'').slice(0,180),
-    provider_symbol:String(event.symbol||ticker).toUpperCase(),tokenomist_token_id:tokenId,
+    provider_symbol:providerSymbol,tokenomist_token_id:tokenId,
     unlock_date:new Date(event.unlock_date).toISOString(),token_amount:Number(event.token_amount),
     allocation_breakdown:Array.isArray(event.allocation_breakdown)?event.allocation_breakdown:[],
     precision:String(event.precision||'not supplied').slice(0,200),source_type:String(event.source_type||'Tokenomist API').slice(0,120),

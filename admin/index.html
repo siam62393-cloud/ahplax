@@ -48,7 +48,7 @@
 <section class="panel research-panel"><div class="panel-head"><div><p class="eyebrow">TRUST ASSESSMENT</p><h2>Create assessment draft</h2></div></div>
 <form id="assessmentForm" class="project-form">
 <label>Project<select id="assessmentProject" required><option value="">Select project</option></select></label>
-<label>Methodology version<input id="methodologyVersion" value="Draft v0.1" maxlength="40" required></label>
+<label>Methodology version<input id="methodologyVersion" value="1.0" maxlength="40" required></label>
 <label class="wide">Research summary<textarea id="assessmentSummary" maxlength="3000" rows="3" required></textarea></label>
 <label class="wide">Limitations<textarea id="assessmentLimitations" maxlength="2000" rows="3" required placeholder="Explain gaps, uncertainty and scope."></textarea></label>
 <div class="wide"><p class="muted">This creates a draft only. No numeric score is generated. Add verified evidence and dimension rationales before any review or publication.</p><button class="primary" type="submit">Create assessment draft</button><p id="assessmentMessage" class="message" role="status"></p></div></form>
@@ -73,6 +73,35 @@
 <div id="dimensionList" class="project-list"></div>
 <div class="preview-tools"><button id="previewAssessment" class="secondary" type="button">Check readiness & preview draft score</button><p id="previewMessage" class="message" role="status"></p><div id="previewResult" class="project-list" aria-live="polite"></div></div>
 <p class="muted">Legacy six-row dimension records are retained for audit history only. Methodology v1.0 uses the 30 indicator reviews above; legacy rows are not included in the v1.0 preview.</p></section>
+<section class="panel research-panel" id="approvalWorkflowPanel">
+<div class="panel-head"><div><p class="eyebrow">ASSESSMENT GOVERNANCE</p><h2>Independent review & publication</h2></div></div>
+<label>Assessment<select id="approvalAssessment" required><option value="">Select assessment</option></select></label>
+<p id="workflowStatus" class="message" role="status">Select an assessment to view its workflow.</p>
+<div id="approvalHistory" class="project-list"></div>
+<div id="workflowSubmitArea" class="workflow-actions"><button id="submitForReview" class="primary" type="button">Submit complete assessment for review</button></div>
+<label>Approval comments<textarea id="approvalComments" maxlength="2000" rows="3" placeholder="Explain the review decision, evidence checked, and any limitations."></textarea></label>
+<div class="workflow-actions">
+<button id="approveIndependent" class="secondary" type="button">Approve · Independent Review</button>
+<button id="rejectIndependent" class="secondary" type="button">Reject · Independent Review</button>
+</div>
+<div class="workflow-actions">
+<button id="approveLead" class="secondary" type="button">Approve · Research Lead</button>
+<button id="rejectLead" class="secondary" type="button">Reject · Research Lead</button>
+</div>
+<div class="workflow-actions">
+<button id="publishAssessment" class="primary" type="button">Publish approved Trust Score</button>
+</div>
+<p class="muted">Publication requires three different people: the preparer, an independent reviewer, and a Research Lead. Approval records are immutable. A rejected version must be corrected in a new assessment version. An unresolved critical risk blocks publication.</p>
+</section>
+<section class="panel research-panel" id="staffAccessPanel" hidden>
+<div class="panel-head"><div><p class="eyebrow">ACCESS CONTROL</p><h2>Manage reviewers & Research Leads</h2></div></div>
+<label>Existing user profile<select id="staffProfileSelect"><option value="">Loading profiles…</option></select></label>
+<label>Staff role<select id="staffRoleSelect"><option value="reader">Reader</option><option value="reviewer">Reviewer</option><option value="admin">Administrator</option></select></label>
+<div class="workflow-actions"><button id="saveStaffRole" class="secondary" type="button">Save staff role</button><button id="assignResearchLead" class="secondary" type="button">Assign as Research Lead</button></div>
+<p id="staffAccessMessage" class="message" role="status"></p>
+<p class="muted">Only an administrator can change roles or assign a Research Lead. Create the user's account first in Supabase Auth; their profile must exist here. Keep the preparer, independent reviewer, and Research Lead as separate people.</p>
+<div id="staffProfilesList" class="project-list"></div>
+</section>
 <section class="panel research-panel"><div class="panel-head"><div><p class="eyebrow">RISK REGISTER</p><h2>Add risk finding</h2></div></div>
 <form id="riskForm" class="project-form">
 <label>Assessment<select id="riskAssessment" required><option value="">Select assessment</option></select></label>

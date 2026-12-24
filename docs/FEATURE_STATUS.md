@@ -24,7 +24,7 @@
 - Project profiles backed by independently reviewed research.
 - Live Trust Intelligence scores and risk ratings.
 - Assessment approval and public publishing remain unavailable.
-- Indicator-level scoring and complete v1.0 methodology enforcement in the Admin Console / database.
+- Independent assessment approval, Research Lead sign-off, and secure publication gates.
 - Independent security testing, MFA enrollment flow, monitoring, backups, and production hardening.
 - PDF report generation, developer API and academy course delivery.
 

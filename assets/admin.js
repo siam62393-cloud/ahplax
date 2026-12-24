@@ -141,7 +141,7 @@ async function loadResearchProjects() {
   const {data,error}=await supabase.from('projects').select('id,name,slug,status').order('name');
   if(error){ message('evidenceMessage',error.message,true); return; }
   cachedProjects=data||[];
-  for (const id of ['evidenceProject','assessmentProject']) {
+  for (const id of ['evidenceProject','assessmentProject','claimProject']) {
     const select=$(id); const previous=select.value; select.replaceChildren(new Option('Select project',''));
     cachedProjects.forEach(p=>select.add(new Option(p.name+' ('+p.status+')',p.id)));
     if(previous) select.value=previous;

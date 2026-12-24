@@ -1,5 +1,5 @@
 begin;
-select plan(14);
+select plan(15);
 
 select has_column('public','evidence_sources','requires_independent_review','security evidence can be flagged for independent review');
 select has_column('public','evidence_sources','review_scope','review scope is stored');
@@ -18,6 +18,7 @@ select has_policy('public','evidence_review_decisions','Staff read evidence revi
 select ok(has_table_privilege('authenticated','public.evidence_review_decisions','SELECT'),'staff can read review decisions');
 select ok(not has_table_privilege('authenticated','public.evidence_review_decisions','INSERT'),'clients cannot insert forged review decisions');
 select ok(not has_table_privilege('authenticated','public.evidence_review_decisions','UPDATE'),'clients cannot alter review history');
+select ok(not has_table_privilege('authenticated','public.evidence_review_decisions','DELETE'),'clients cannot delete review history');
 
 select * from finish();
 rollback;

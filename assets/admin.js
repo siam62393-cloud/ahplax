@@ -42,7 +42,11 @@ async function verifyAdmin(user) {
     $('deniedText').textContent = error ? 'Could not verify your role. Check that the migration is applied and your profile exists.' : 'Signed in, but this account does not have reviewer or administrator access.';
     show(denied); return;
   }
-  currentProfileRole = profile.role;\n  $('staffAccessPanel').hidden = profile.role !== 'admin';\n  const {data:leadAssignment} = await supabase.from('research_lead_assignments').select('user_id').eq('user_id',user.id).maybeSingle();\n  currentIsResearchLead = !!leadAssignment;\n  $('welcomeName')?.replaceChildren(safeText('span', profile.display_name || user.email || 'Administrator'));
+  currentProfileRole = profile.role;
+  $('staffAccessPanel').hidden = profile.role !== 'admin';
+  const {data:leadAssignment} = await supabase.from('research_lead_assignments').select('user_id').eq('user_id',user.id).maybeSingle();
+  currentIsResearchLead = !!leadAssignment;
+  $('welcomeName')?.replaceChildren(safeText('span', profile.display_name || user.email || 'Administrator'));
   show(dashboard); await loadProjects();
 }
 $('loginForm').addEventListener('submit', async e => {
@@ -256,7 +260,8 @@ $('previewAssessment').addEventListener('click',async()=>{
 });
 
 $('dimensionForm').addEventListener('submit',async e=>{e.preventDefault();const assessmentId=$('dimensionAssessment').value;const key=$('dimensionKey').value;const labels={transparency:'Transparency',security_evidence:'Security evidence',tokenomics:'Tokenomics',team_verification:'Team verification',development_activity:'Development activity',documentation:'Documentation'};message('dimensionMessage','Saving dimension review…');const {data:assessment,error:ae}=await supabase.from('assessments').select('status,project_id').eq('id',assessmentId).maybeSingle();if(ae||!assessment){message('dimensionMessage',ae?.message||'Assessment not found.',true);return;}if(assessment.status!=='draft'){message('dimensionMessage','Only draft assessments can be edited.',true);return;}const {data:ev,error:ee}=await supabase.from('evidence_sources').select('id,status,project_id').eq('id',$('dimensionEvidence').value).maybeSingle();if(ee||ev?.status!=='verified'||ev?.project_id!==assessment.project_id){message('dimensionMessage','Verified evidence from the same project is required.',true);return;}const payload={assessment_id:assessmentId,evidence_source_id:ev.id,dimension_key:key,dimension_name:labels[key],proposed_weight:dimensionWeights[key],score:Number($('dimensionScore').value),rationale:$('dimensionRationale').value.trim(),evidence_summary:$('dimensionEvidenceSummary').value.trim()};const {error}=await supabase.from('assessment_dimensions').upsert(payload,{onConflict:'assessment_id,dimension_key'});if(error){message('dimensionMessage',error.message,true);return;}message('dimensionMessage','Dimension review saved to draft. Overall score remains unpublished.');await loadDimensions(assessmentId);});
-\n
+
+
 async function loadStaffProfiles(){
  if(currentProfileRole!=='admin')return;
  const {data,error}=await supabase.from('profiles').select('id,display_name,role').order('created_at',{ascending:true});

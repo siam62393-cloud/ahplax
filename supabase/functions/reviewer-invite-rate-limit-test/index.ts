@@ -106,7 +106,6 @@ Deno.serve(async (req: Request) => {
 
   if (rateLimit.allowed !== true) {
     const retryAfter = Math.max(1, Number(rateLimit.retry_after_seconds) || 1);
-    const dailyCap = rateLimit.reason === "daily_test_run_limit";
     return json({
       allowed: false,
       status: 429,

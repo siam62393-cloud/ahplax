@@ -19,6 +19,10 @@ AhplaX is a responsive crypto trust-intelligence and research platform prototype
 - Three-person publication process: preparer, independent reviewer and Research Lead.
 - Public Research Library at `/research/` for published projects and assessments only.
 
+## Top 20 crypto research coverage
+
+AhplaX now stores 20 draft research profiles based on a CoinGecko-derived market-cap snapshot from 24 December 2026 (UTC). The set includes native network assets, stablecoins, ecosystem tokens and a tokenized consumer-credit asset, each classified according to its actual structure. The database contains 55 attached official-source evidence records; all remain pending independent review. No profile is published and no Trust Score has been assigned. See [Top 20 Research Profiles and Evidence Register](docs/TOP_20_RESEARCH_PROFILES_2026-12-24.md).
+
 ## Public research and Trust Scores
 
 The Research Library displays only published project profiles and published assessments. It includes assessment summaries, dimension scores, indicator-level rationale, verified evidence links and disclosed risk findings. Draft and in-review material remains private through database policies.

@@ -409,6 +409,31 @@ $('previewAssessment').addEventListener('click',async()=>{
 $('dimensionForm').addEventListener('submit',async e=>{e.preventDefault();const assessmentId=$('dimensionAssessment').value;const key=$('dimensionKey').value;const labels={transparency:'Transparency',security_evidence:'Security evidence',tokenomics:'Tokenomics',team_verification:'Team verification',development_activity:'Development activity',documentation:'Documentation'};message('dimensionMessage','Saving dimension review…');const {data:assessment,error:ae}=await supabase.from('assessments').select('status,project_id').eq('id',assessmentId).maybeSingle();if(ae||!assessment){message('dimensionMessage',ae?.message||'Assessment not found.',true);return;}if(assessment.status!=='draft'){message('dimensionMessage','Only draft assessments can be edited.',true);return;}const {data:ev,error:ee}=await supabase.from('evidence_sources').select('id,status,project_id').eq('id',$('dimensionEvidence').value).maybeSingle();if(ee||ev?.status!=='verified'||ev?.project_id!==assessment.project_id){message('dimensionMessage','Verified evidence from the same project is required.',true);return;}const payload={assessment_id:assessmentId,evidence_source_id:ev.id,dimension_key:key,dimension_name:labels[key],proposed_weight:dimensionWeights[key],score:Number($('dimensionScore').value),rationale:$('dimensionRationale').value.trim(),evidence_summary:$('dimensionEvidenceSummary').value.trim()};const {error}=await supabase.from('assessment_dimensions').upsert(payload,{onConflict:'assessment_id,dimension_key'});if(error){message('dimensionMessage',error.message,true);return;}message('dimensionMessage','Dimension review saved to draft. Overall score remains unpublished.');await loadDimensions(assessmentId);});
 
 
+$('reviewerInviteForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ if(currentProfileRole!=='admin'){message('reviewerInviteMessage','Only an administrator can invite reviewers.',true);return;}
+ const email=$('reviewerInviteEmail').value.trim();
+ const name=$('reviewerInviteName').value.trim();
+ const button=$('sendReviewerInvite');button.disabled=true;button.textContent='Sending invitation…';
+ message('reviewerInviteMessage','Sending a secure invitation email…');
+ try{
+  const {data,error}=await supabase.functions.invoke('invite-reviewer',{body:{email,name}});
+  if(error){message('reviewerInviteMessage',error.message||'Invitation request failed.',true);return;}
+  if(!data?.invited){message('reviewerInviteMessage',data?.error||'Invitation was not sent.',true);return;}
+  if(data.roleAssigned===false){
+   message('reviewerInviteMessage','Invitation sent to '+email+', but Reviewer role assignment needs administrator attention. Do not use this account for evidence approval yet. '+(data.error||''),true);
+   return;
+  }
+  message('reviewerInviteMessage','Invitation sent to '+email+'. Reviewer role assigned. The invitee must accept the email and set their own password before signing in.');
+  $('reviewerInviteForm').reset();
+  await loadStaffProfiles();
+ }catch(err){
+  message('reviewerInviteMessage',err?.message||'Invitation request failed.',true);
+ }finally{
+  button.disabled=false;button.textContent='Send reviewer invitation';
+ }
+});
+
 let staffProfilesCache=[];
 async function loadStaffProfiles(){
  if(currentProfileRole!=='admin')return;

@@ -17,8 +17,13 @@ Open **SQL Editor** in Supabase and run these files in order:
 1. `supabase/migrations/0001_initial_schema.sql`
 2. `supabase/migrations/0002_dimension_evidence_link.sql`
 3. `supabase/migrations/0003_draft_assessment_preview.sql`
+4. `supabase/migrations/0004_indicator_level_methodology.sql`
+5. `supabase/migrations/0005_restrict_indicator_trigger_function.sql`
+6. `supabase/migrations/0006_independent_review_and_publication_gate.sql`
+7. `supabase/migrations/0007_publication_gate_uuid_fix_and_staff_roles.sql`
+8. `supabase/migrations/0008_tighten_approval_permissions.sql`
 
-For each file, click **New Query**, paste the complete SQL contents (not the filename/path), then click **Run**. Do not rerun 0001 or 0002 if they already succeeded. Migration 0002 enforces same-project verified evidence links. Migration 0003 adds a read-only admin function for draft readiness checks and weighted score previews; it does not save or publish a score. Do not seed invented project scores.
+For each file, click **New Query**, paste the complete SQL contents (not the filename/path), then click **Run**. Do not rerun 0001 or 0002 if they already succeeded. Migration 0002 enforces same-project verified evidence links. Migrations 0004–0008 add indicator-level scoring, append-only approvals, Research Lead assignments, staff-role management, and database-enforced publication gates. Apply each migration only once and in order. The score is calculated only when the database approves a valid publication transition. Do not seed invented project scores.
 
 ## 3. Create and promote the first administrator
 
@@ -43,18 +48,20 @@ After the config file is saved and the GitHub Pages deployment completes, visit:
 
 `https://siam62393-cloud.github.io/ahplax/admin/`
 
-Sign in with the administrator account. The page checks `profiles.role = 'admin'` before showing the console. An ordinary authenticated user is denied.
+Sign in with the administrator account. The page checks `profiles.role` and permits only `admin` or `reviewer`. Ordinary readers are denied. Research Lead accounts must also be assigned in the console.
 
 ## Current admin MVP scope
 
 - Supabase email/password sign-in and sign-out.
-- Explicit database role check for admin.
-- Project list and counts.
-- Create project records as drafts.
+- Role-based console access for reviewer and administrator accounts.
+- Project list and counts; project records are created as drafts.
 - Add evidence records and review them as verified or rejected with a reviewer note.
-- Create assessment drafts, add risk findings, and save dimension reviews backed by verified evidence.
-- After migration 0003, check readiness and preview a weighted draft score only when all six dimensions have verified evidence.
-- RLS remains the authorization boundary; the browser role check is only a user-interface gate.
+- Create assessment drafts, add risk findings, and capture 30 indicator-level reviews.
+- Draft readiness preview requires all 30 indicators and verified evidence.
+- Admins can change existing profile roles and assign a Research Lead.
+- Submit completed assessments for review; independent reviewers and assigned Research Leads can approve or reject with comments.
+- Admins can request publication; database triggers enforce distinct identities, complete evidence, approval eligibility, project publication and critical-risk checks.
+- RLS and database triggers are the authorization boundary; browser role checks only control the interface.
 
 ## Not yet included
 

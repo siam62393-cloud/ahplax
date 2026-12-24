@@ -100,9 +100,7 @@ A starter Supabase/PostgreSQL migration is available at `supabase/migrations/000
 
 ## Technology
 
-Current prototype: HTML, CSS, and vanilla JavaScript.
-
-Possible future backend: Next.js/TypeScript and Supabase/PostgreSQL, subject to implementation and security review.
+Frontend: HTML, CSS, and vanilla JavaScript. Backend: Supabase Auth and PostgreSQL with RLS and workflow triggers. The public site still has no database-backed project research pages.
 
 ## Disclaimer
 
@@ -110,4 +108,4 @@ AhplaX is an educational research project. It does not provide trading execution
 
 
 ## Methodology v1.0 indicator review
-The current database includes `supabase/migrations/0004_indicator_level_methodology.sql`. It adds 30 indicator-level evidence review records and replaces the draft preview with a strict all-30-indicator readiness check. The migration is already applied to the connected Supabase project. It does not implement independent approval or publication; draft preview is internal only.
+The current database includes migrations 0004–0010: 30 indicator-level evidence reviews, draft readiness preview, staff roles, Research Lead assignments, append-only independent approvals, database-enforced publication checks, helper-function hardening, and locked assessment transitions. The approval workflow requires three distinct people: preparer, independent reviewer, and Research Lead. No project has yet been independently assessed or published.

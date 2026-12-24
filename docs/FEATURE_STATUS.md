@@ -14,7 +14,8 @@
 - Account-based watchlist sync and alerts.
 - Project profiles backed by independently reviewed research.
 - Live Trust Intelligence scores and risk ratings.
-- Evidence submission, reviewer workflow, assessment editor and audit history UI.
+- Evidence submission and pending/verified/rejected reviewer actions in Admin Console.
+- Assessment draft creation and risk-finding entry in Admin Console. Numeric scoring and public assessment publishing remain intentionally unavailable until dimension-level review controls and publication validation are implemented.
 - Connected Supabase project, live authentication configuration and independently security-tested admin dashboard (the code scaffold exists but is not configured).
 - PDF report generation, developer API and academy course delivery.
 

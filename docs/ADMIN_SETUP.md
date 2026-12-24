@@ -23,7 +23,7 @@ Open **SQL Editor** in Supabase and run these files in order:
 7. `supabase/migrations/0007_publication_gate_uuid_fix_and_staff_roles.sql`
 8. `supabase/migrations/0008_tighten_approval_permissions.sql`\n9. `supabase/migrations/0009_harden_role_helper_functions.sql`
 
-For each file, click **New Query**, paste the complete SQL contents (not the filename/path), then click **Run**. Do not rerun 0001 or 0002 if they already succeeded. Migration 0002 enforces same-project verified evidence links. Migrations 0004–0009 add indicator-level scoring, append-only approvals, Research Lead assignments, staff-role management, database-enforced publication gates, and hardened role-check helpers. Migration 0009 moves SECURITY DEFINER role-check logic into a non-exposed schema and restricts trigger-only functions from client RPC access. Apply each migration only once and in order. The score is calculated only when the database approves a valid publication transition. Do not seed invented project scores.
+For each file, click **New Query**, paste the complete SQL contents (not the filename/path), then click **Run**. Do not rerun 0001 or 0002 if they already succeeded. Migration 0002 enforces same-project verified evidence links. Migrations 0004–0010 add indicator-level scoring, append-only approvals, Research Lead assignments, staff-role management, database-enforced publication gates, hardened role-check helpers, and immutable assessment transitions. Migration 0009 moves SECURITY DEFINER role-check logic into a non-exposed schema; migration 0010 blocks direct publication inserts and post-review content changes. Apply each migration only once and in order. The score is calculated only when the database approves a valid publication transition. Do not seed invented project scores.
 
 ## 3. Create and promote the first administrator
 
@@ -77,8 +77,8 @@ Sign in with the administrator account. The page checks `profiles.role` and perm
 
 ## Not yet included
 
-- Admin user/role management UI.
-- Assessment approval and public publication controls. The current score preview is draft-only and is not saved or certified.
+- Public project research pages that display published Trust Scores, evidence and approval history.
+- Automatic evidence freshness / expiry enforcement.
 - Immutable audit-log write workflow.
 - MFA enrollment flow, password reset UI, rate-limit configuration, backups, monitoring, independent security review, or formal penetration test.
 

@@ -148,15 +148,77 @@ async function loadResearchProjects() {
   }
 }
 async function loadEvidence(projectId) {
-  const list=$('evidenceList'); list.replaceChildren(safeText('p','Loading evidence…','muted'));
-  const history=$('evidenceAuditList');if(history)history.replaceChildren(safeText('p','Select a project to view its evidence history.','muted'));
+  const list=$('evidenceList');
+  list.replaceChildren(safeText('p','Loading evidence…','muted'));
+  const history=$('evidenceAuditList');
+  if(history)history.replaceChildren(safeText('p','Select a project to view its evidence history.','muted'));
+  const reviewHistory=$('evidenceReviewHistory');
+  if(reviewHistory)reviewHistory.replaceChildren(safeText('p','Select a project to view independent review decisions.','muted'));
   if(!projectId){list.replaceChildren(safeText('p','Select a project to view its evidence.','muted'));return;}
-  const {data,error}=await supabase.from('evidence_sources').select('id,title,kind,source_url,status,checked_at,review_due_at,reviewer_note').eq('project_id',projectId).order('created_at',{ascending:false});
+  const {data,error}=await supabase.from('evidence_sources')
+    .select('id,title,kind,source_url,status,checked_at,review_due_at,reviewer_note,submitted_by,reviewed_by,requires_independent_review,review_scope,report_date,code_version,findings_summary,remediation_status')
+    .eq('project_id',projectId).order('created_at',{ascending:false});
   if(error){list.replaceChildren(safeText('p',error.message,'message error'));return;}
   list.replaceChildren();
-  if(!data?.length){list.append(safeText('p','No evidence records yet.','muted'));await loadEvidenceAuditHistory(projectId);return;}
-  data.forEach(item=>{const card=safeText('article','','project-item');card.append(safeText('strong',item.title));const due=item.review_due_at?new Date(item.review_due_at):null;const stale=item.status==='verified'&&(!due||due<=new Date());const state=stale?'verified · STALE — re-verify required':item.status+(due?' · review due '+due.toLocaleDateString():'');card.append(safeText('div',item.kind+' · '+state,'project-meta'));if(item.checked_at)card.append(safeText('small','Last checked '+new Date(item.checked_at).toLocaleString(),'muted'));const a=document.createElement('a');a.href=item.source_url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Open source';card.append(a);if(item.reviewer_note)card.append(safeText('p',item.reviewer_note,'muted'));const actions=safeText('div','','project-meta');if(item.status==='pending'||stale){const verify=document.createElement('button');verify.type='button';verify.className='secondary';verify.textContent=stale?'Re-verify':'Mark verified';verify.addEventListener('click',()=>reviewEvidence(item.id,'verified',projectId));actions.append(verify);}if(item.status==='pending'){const reject=document.createElement('button');reject.type='button';reject.className='secondary';reject.textContent='Reject';reject.addEventListener('click',()=>reviewEvidence(item.id,'rejected',projectId));actions.append(reject);}card.append(actions);list.append(card);});
-  await loadEvidenceAuditHistory(projectId);
+  if(!data?.length)list.append(safeText('p','No evidence records yet.','muted'));
+  data.forEach(item=>{
+    const card=safeText('article','','project-item');
+    card.append(safeText('strong',item.title));
+    const due=item.review_due_at?new Date(item.review_due_at):null;
+    const stale=item.status==='verified'&&(!due||due<=new Date());
+    card.append(safeText('div',item.kind+' · '+(stale?'verified · STALE — re-verify required':item.status+(due?' · review due '+due.toLocaleDateString():'')),'project-meta'));
+    if(item.requires_independent_review){
+      card.append(safeText('div','INDEPENDENT REVIEW REQUIRED · Submitter: '+(item.submitted_by||'unknown')+' · Reviewer: '+(item.reviewed_by||'not yet assigned'),'project-meta'));
+      if(item.review_scope)card.append(safeText('p','Scope: '+item.review_scope,'muted'));
+      if(item.code_version)card.append(safeText('p','Code / version: '+item.code_version,'muted'));
+      if(item.findings_summary)card.append(safeText('p','Findings: '+item.findings_summary,'muted'));
+      if(item.remediation_status)card.append(safeText('p','Remediation: '+item.remediation_status,'muted'));
+    }
+    if(item.checked_at)card.append(safeText('small','Last checked '+new Date(item.checked_at).toLocaleString(),'muted'));
+    const a=document.createElement('a');a.href=item.source_url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Open source';card.append(a);
+    if(item.reviewer_note)card.append(safeText('p',item.reviewer_note,'muted'));
+    const actions=safeText('div','','project-meta');
+    const isSubmitter=item.submitted_by===currentUser.id;
+    if(item.requires_independent_review&&isSubmitter&&item.status==='pending'){
+      actions.append(safeText('span','You submitted this record. A different reviewer must decide.','muted'));
+    }else{
+      if(item.status==='pending'||stale){
+        const verify=document.createElement('button');verify.type='button';verify.className='secondary';
+        verify.textContent=stale?'Re-verify':'Review & approve';
+        verify.addEventListener('click',()=>reviewEvidence(item.id,'verified',projectId,item));actions.append(verify);
+      }
+      if(item.status==='pending'){
+        const reject=document.createElement('button');reject.type='button';reject.className='secondary';
+        reject.textContent='Review & reject';
+        reject.addEventListener('click',()=>reviewEvidence(item.id,'rejected',projectId,item));actions.append(reject);
+      }
+    }
+    card.append(actions);list.append(card);
+  });
+  await Promise.all([loadEvidenceAuditHistory(projectId),loadEvidenceReviewHistory(projectId)]);
+}
+async function loadEvidenceReviewHistory(projectId){
+  const list=$('evidenceReviewHistory');if(!list)return;
+  list.replaceChildren(safeText('p','Loading independent review decisions…','muted'));
+  const {data,error}=await supabase.from('evidence_review_decisions')
+    .select('evidence_source_id,reviewer_id,submitter_id,decision,review_scope,report_date,code_version,findings_summary,remediation_status,review_due_at,reviewer_note,created_at')
+    .eq('project_id',projectId).order('created_at',{ascending:false}).limit(100);
+  if(error){list.replaceChildren(safeText('p','Review history unavailable: '+error.message,'message error'));return;}
+  list.replaceChildren();
+  if(!data?.length){list.append(safeText('p','No independent review decisions recorded yet.','muted'));return;}
+  data.forEach(entry=>{
+    const card=safeText('article','','project-item');
+    card.append(safeText('strong',entry.decision.toUpperCase()+' · Evidence '+entry.evidence_source_id));
+    card.append(safeText('div',new Date(entry.created_at).toLocaleString()+' · Reviewer: '+entry.reviewer_id+' · Submitter: '+(entry.submitter_id||'unknown'),'project-meta'));
+    card.append(safeText('p','Scope: '+entry.review_scope,'muted'));
+    if(entry.report_date)card.append(safeText('p','Report date: '+entry.report_date,'muted'));
+    if(entry.code_version)card.append(safeText('p','Code / version: '+entry.code_version,'muted'));
+    card.append(safeText('p','Findings: '+entry.findings_summary,'muted'));
+    card.append(safeText('p','Remediation: '+entry.remediation_status,'muted'));
+    if(entry.review_due_at)card.append(safeText('p','Next review due: '+new Date(entry.review_due_at).toLocaleString(),'muted'));
+    card.append(safeText('p','Reviewer note: '+entry.reviewer_note,'muted'));
+    list.append(card);
+  });
 }
 async function loadEvidenceAuditHistory(projectId){
  const list=$('evidenceAuditList');if(!list)return;list.replaceChildren(safeText('p','Loading evidence history…','muted'));
@@ -201,9 +263,36 @@ $('riskForm').addEventListener('submit',async e=>{e.preventDefault();message('ri
 const originalVerifyAdmin=verifyAdmin;
 verifyAdmin=async function(user){await originalVerifyAdmin(user);if(dashboard && !dashboard.hidden){await loadResearchProjects();await loadAssessments();if(currentProfileRole==='admin')await loadStaffProfiles();}};
 
-async function reviewEvidence(id,status,projectId){const note=window.prompt('Add a concise reviewer note explaining the decision and why the source remains reliable until the chosen review date:');if(note===null)return;if(!note.trim()){window.alert('A reviewer note is required.');return;}let reviewDueAt=null;if(status==='verified'){const dueInput=window.prompt('Set the next review due date (YYYY-MM-DD). Choose it based on the source type, volatility and risk; AhplaX does not impose one universal expiry period.');if(dueInput===null)return;if(!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(dueInput)){window.alert('Use YYYY-MM-DD format.');return;}const dueDate=new Date(dueInput+'T23:59:59');if(Number.isNaN(dueDate.getTime())||dueDate<=new Date()){window.alert('The review due date must be a valid future date.');return;}reviewDueAt=dueDate.toISOString();}const {error}=await supabase.from('evidence_sources').update({status,checked_at:new Date().toISOString(),reviewed_by:currentUser.id,reviewer_note:note.trim(),review_due_at:reviewDueAt}).eq('id',id);if(error){window.alert(error.message);return;}await loadEvidence(projectId);}
-
-
+async function reviewEvidence(id,status,projectId,item){
+  const note=window.prompt('Reviewer decision note: explain the evidence assessment and any limitations.');
+  if(note===null)return;
+  if(!note.trim()){window.alert('A reviewer note is required.');return;}
+  const fields={reviewer_note:note.trim(),reviewed_by:currentUser.id,checked_at:new Date().toISOString(),status,review_due_at:null};
+  if(item?.requires_independent_review){
+    if(item.submitted_by===currentUser.id){window.alert('Independent review required: you cannot decide evidence you submitted.');return;}
+    const scope=window.prompt('Audit / disclosure scope: which component, contracts, chain, or program does this source cover?');
+    if(scope===null)return;if(!scope.trim()){window.alert('Source scope is required.');return;}
+    const reportDate=window.prompt('Report / disclosure date (YYYY-MM-DD), or leave blank if not applicable:');
+    if(reportDate===null)return;if(reportDate.trim()&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(reportDate.trim())){window.alert('Use YYYY-MM-DD or leave blank.');return;}
+    const codeVersion=window.prompt('Affected code commit / version / deployment, or enter N/A if not applicable:');
+    if(codeVersion===null)return;
+    const findings=window.prompt('Findings summary: state the report outcome and material limitations. Do not paste exploit instructions.');
+    if(findings===null)return;if(!findings.trim()){window.alert('A findings summary is required.');return;}
+    const remediation=window.prompt('Remediation status: e.g. fixed and retested, accepted risk, open, not stated, or not applicable. Include source-backed context.');
+    if(remediation===null)return;if(!remediation.trim()){window.alert('Remediation status is required.');return;}
+    Object.assign(fields,{review_scope:scope.trim(),report_date:reportDate.trim()||null,code_version:codeVersion.trim()||null,findings_summary:findings.trim(),remediation_status:remediation.trim()});
+  }
+  if(status==='verified'){
+    const dueInput=window.prompt('Set next review due date (YYYY-MM-DD), based on report age, code changes and source volatility:');
+    if(dueInput===null)return;if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(dueInput)){window.alert('Use YYYY-MM-DD format.');return;}
+    const dueDate=new Date(dueInput+'T23:59:59');
+    if(Number.isNaN(dueDate.getTime())||dueDate<=new Date()){window.alert('The review due date must be a valid future date.');return;}
+    fields.review_due_at=dueDate.toISOString();
+  }
+  const {error}=await supabase.from('evidence_sources').update(fields).eq('id',id);
+  if(error){window.alert(error.message);return;}
+  await loadEvidence(projectId);
+}
 
 const methodologyIndicators = [
  ['transparency','Transparency',20,[

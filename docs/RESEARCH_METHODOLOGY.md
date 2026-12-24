@@ -213,7 +213,7 @@ At minimum:
 - Mark evidence expired or stale when it no longer describes the current implementation or cannot be revalidated.
 - Display the assessment date and last-verified date publicly.
 
-The Research Lead must define a review schedule for each project based on its change rate and risk profile. A stale assessment must be labelled stale and may be withdrawn from active ranking / comparison until reviewed.
+The Research Lead must define a review schedule for each project based on its change rate and risk profile. AhplaX records a reviewer-set `review_due_at` timestamp for every verified evidence source; no universal expiry duration is assumed. The reviewer documents the basis for the chosen date in the review note. Evidence is considered stale after that timestamp and cannot support a new indicator rating, review submission, or publication until re-verified. The public Research Library hides the published score if any of its linked evidence is overdue or freshness cannot be confirmed; a new assessment version is required to restore a current score. A stale assessment must be labelled stale and may be withdrawn from active ranking / comparison until reviewed.
 
 ## 12. Corrections, disputes, and versioning
 

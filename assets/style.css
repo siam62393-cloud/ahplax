@@ -71,3 +71,30 @@ button:disabled{cursor:not-allowed}
 .public-trust-empty{padding:14px;border:1px dashed #514033;border-radius:9px;color:#b9b1a9;font-size:12px;line-height:1.6}
 .public-trust-status{font-size:10px;color:#b9b1a9}
 @media(max-width:700px){.public-trust-item{grid-template-columns:minmax(0,1fr) auto}.public-trust-item .public-score{font-size:19px}}
+
+
+/* Tokenomics intelligence */
+.tokenomics-summary{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;margin-bottom:14px}
+.token-source-card{min-height:190px}
+.token-source-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.token-source-top h2,.token-source-card h2,.token-method h2{font:800 17px Manrope;margin:2px 0 8px}
+.source-mark{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:#c47a45;color:#17110d;font:900 26px Manrope}
+.source-status{margin-left:auto;padding:6px 9px;border:1px solid #765331;border-radius:20px;color:#e6a575;font-size:10px}
+.token-source-card p:not(.eyebrow),.token-method p{color:#b9b1a9;font-size:12px;line-height:1.65}
+.token-source-actions{display:flex;gap:9px;flex-wrap:wrap;margin:13px 0}
+.token-source-actions a{display:inline-block;padding:9px 13px;background:#c47a45;color:#17110d;border-radius:7px;font-size:11px;font-weight:800}
+.token-source-actions a+ a{background:#292522;color:#e6d3bd;border:1px solid #514033}
+.token-table-panel{margin-bottom:14px}
+.token-table-wrap{overflow-x:auto}
+.token-table{width:100%;border-collapse:collapse;min-width:680px;font-size:11px}
+.token-table th{text-align:right;padding:11px 9px;color:#b9b1a9;font-size:10px;font-weight:700;border-bottom:1px solid #514033}
+.token-table th:first-child,.token-table td:first-child{text-align:left}
+.token-table td{text-align:right;padding:10px 9px;border-bottom:1px solid #302923;color:#e6d3bd;white-space:nowrap}
+.token-table tbody tr:hover{background:#24201c}
+.token-asset{display:flex;align-items:center;gap:8px;color:#fff!important;font-weight:700}
+.token-asset img{border-radius:50%;object-fit:cover}
+.token-method{max-width:100%}
+.asset-actions{display:flex;gap:5px}
+.asset-actions button{background:#292522;border:1px solid #514033;border-radius:6px;color:#e6d3bd;padding:5px 7px;font-size:9px}
+.top-crypto .coin-row{min-height:40px}
+@media(max-width:700px){.tokenomics-summary{grid-template-columns:1fr}.token-source-card{min-height:0}.token-source-top{align-items:flex-start}.source-status{margin-left:0}.token-table-panel{padding:10px}.token-table{min-width:620px}.asset-actions{grid-column:2/4}.top-crypto .coin-row{min-height:38px}}

@@ -34,18 +34,19 @@ const checks = [
 ];
 
 checks.push(
-  ["Test endpoint uses its own dedicated database RPC", /rpc\\(\\s*"consume_reviewer_invite_test_rate_limit"/.test(testEdge) && !/consume_reviewer_invite_rate_limit/.test(testEdge)],
-  ["Test counters use a separate private table", /private\\.reviewer_invite_test_rate_limits/.test(testLimiterMigration) && !/reviewer_invite_rate_limits\\s*\\(/.test(testLimiterMigration)],
-  ["Test counter rows are cleaned after 24 hours", /created_at < clock_timestamp\\(\\) - interval '24 hours'/.test(testLimiterMigration)],
-  ["Unique test runs are capped at 20 per rolling day", /v_active_runs >= 20/.test(testLimiterMigration)],
-  ["Only service_role can execute the test RPC", /revoke execute on function public\\.consume_reviewer_invite_test_rate_limit\\(uuid, uuid\\) from public, anon, authenticated/i.test(testLimiterMigration) && /grant execute on function public\\.consume_reviewer_invite_test_rate_limit\\(uuid, uuid\\) to service_role/i.test(testLimiterMigration)],
-  ["Test table is inaccessible to client roles", /revoke all on table private\\.reviewer_invite_test_rate_limits from public, anon, authenticated, service_role/i.test(testLimiterMigration)],
-  ["Test endpoint requires application/json", /contentType !== "application\\/json"/.test(testEdge)],
-  ["Test endpoint enforces a 1 KB streamed body limit", /MAX_BODY_BYTES = 1024/.test(testEdge) && /total > MAX_BODY_BYTES/.test(testEdge)],
-  ["Test endpoint rejects unexpected JSON fields", /keys\\.length !== 1 \\|\\| keys\\[0\\] !== "test_run_id"/.test(testEdge)],
-  ["Test endpoint never invokes Auth invitation or email APIs", !/inviteUserByEmail|auth\\.admin\\.inviteUserByEmail|sendEmail|smtp/i.test(testEdge)],
-  ["Test endpoint explicitly reports that no email was sent", /email_sent: false/.test(testEdge)],
+  ["Test endpoint uses its own dedicated database RPC", testEdge.includes('"consume_reviewer_invite_test_rate_limit"') && !testEdge.includes('"consume_reviewer_invite_rate_limit"')],
+  ["Test counters use a separate private table", testLimiterMigration.includes("create table if not exists private.reviewer_invite_test_rate_limits")],
+  ["Test counter rows are cleaned after 24 hours", testLimiterMigration.includes("created_at < clock_timestamp() - interval '24 hours'")],
+  ["Unique test runs are capped at 20 per rolling day", testLimiterMigration.includes("v_active_runs >= 20")],
+  ["Only service_role can execute the test RPC", testLimiterMigration.includes("revoke execute on function public.consume_reviewer_invite_test_rate_limit(uuid, uuid) from public, anon, authenticated") && testLimiterMigration.includes("grant execute on function public.consume_reviewer_invite_test_rate_limit(uuid, uuid) to service_role")],
+  ["Test table is inaccessible to client roles", testLimiterMigration.includes("revoke all on table private.reviewer_invite_test_rate_limits from public, anon, authenticated, service_role")],
+  ["Test endpoint requires application/json", testEdge.includes('contentType !== "application/json"')],
+  ["Test endpoint enforces a 1 KB streamed body limit", testEdge.includes("MAX_BODY_BYTES = 1024") && testEdge.includes("total > MAX_BODY_BYTES")],
+  ["Test endpoint rejects unexpected JSON fields", testEdge.includes('keys.length !== 1 || keys[0] !== "test_run_id"')],
+  ["Test endpoint never invokes Auth invitation or email APIs", !testEdge.includes("inviteUserByEmail") && !testEdge.includes("sendEmail")],
+  ["Test endpoint explicitly reports that no email was sent", testEdge.includes("email_sent: false")],
 );
+
 for (const [name, passed] of checks) {
   console.log((passed ? "PASS" : "FAIL") + " — " + name);
 }

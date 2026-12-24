@@ -874,3 +874,168 @@ $('publishAssessment').addEventListener('click',async()=>{
  message('workflowStatus','Assessment published. Trust Score and evidence coverage were calculated by the database.');
  await loadApprovalWorkflow(id);await loadAssessments();
 });
+
+
+// Tokenomist candidate import and independent review queue.
+function tokenUnlockMessage(text,isError=false){message('tokenUnlockCandidateMessage',text,isError);}
+function tokenUnlockSafeUrl(value){
+ try{const u=new URL(value);return u.protocol==='https:'?u.href:null;}catch{return null;}
+}
+async function loadTokenUnlockCandidates(){
+ const list=$('tokenUnlockCandidateList'),summary=$('tokenUnlockCandidateSummary');
+ if(!list||!summary)return;
+ $('refreshTokenUnlockCandidates').disabled=true;
+ list.replaceChildren(safeText('p','Loading candidate queue…','muted'));
+ tokenUnlockMessage('Loading candidate records…');
+ try{
+  const [{data:candidates,error:ce},{data:projects,error:pe}] = await Promise.all([
+   supabase.from('token_unlock_candidates').select('id,candidate_key,project_id,ticker,provider_project_name,provider_symbol,tokenomist_token_id,unlock_date,token_amount,allocation_breakdown,precision,source_type,provider_updated_at,source_url_snapshot,retrieved_at,imported_by,status,evidence_source_id,reviewed_by,reviewed_at,review_due_at,public_eligible').order('unlock_date',{ascending:true}).limit(500),
+   supabase.from('projects').select('id,name,ticker,status')
+  ]);
+  if(ce||pe)throw new Error(ce?.message||pe?.message||'Could not load projects or candidates.');
+  const projectMap=new Map((projects||[]).map(p=>[p.id,p]));
+  const counts={pending:0,approved:0,rejected:0,unmatched:0};
+  (candidates||[]).forEach(x=>{if(x.status==='pending_review')counts.pending++;else if(x.status==='approved')counts.approved++;else if(x.status==='rejected')counts.rejected++;if(!projectMap.has(x.project_id))counts.unmatched++;});
+  summary.replaceChildren();
+  [['Pending review',counts.pending],['Approved internally',counts.approved],['Rejected',counts.rejected],['Project record missing',counts.unmatched]].forEach(([label,n])=>{const a=safeText('article','');a.append(safeText('span',label),safeText('b',String(n)));summary.append(a);});
+  list.replaceChildren();
+  if(!candidates?.length){list.append(safeText('p','No Tokenomist candidates are stored yet. Use “Load candidate feed” after a licensed sync has produced the candidate file.','muted'));}
+  for(const item of candidates||[]){
+   const project=projectMap.get(item.project_id);
+   const card=safeText('article','','candidate-card');
+   card.append(safeText('strong',(item.ticker||'Unknown')+' · '+(project?.name||'AhplaX project missing')+' · '+item.status.toUpperCase()));
+   card.append(safeText('div','Provider project label: '+(item.provider_project_name||'Not supplied')+' · Provider symbol: '+item.provider_symbol,'project-meta'));
+   if(!project||String(project.ticker||'').toUpperCase()!==String(item.ticker||'').toUpperCase())card.append(safeText('p','PROJECT MATCH WARNING — ticker does not match the current AhplaX project record. This candidate cannot be approved.','message error'));
+   card.append(safeText('div','Unlock: '+new Date(item.unlock_date).toLocaleString()+' · Amount: '+Number(item.token_amount).toLocaleString(undefined,{maximumFractionDigits:12})+' tokens','project-meta'));
+   card.append(safeText('div','Allocation: '+((item.allocation_breakdown||[]).map(a=>(a.allocation||'Unlabelled')+': '+(a.amount??'not supplied')).join(' · ')||'Not supplied'),'project-meta'));
+   card.append(safeText('div','Precision: '+(item.precision||'not supplied')+' · Provider updated: '+(item.provider_updated_at||'not supplied'),'project-meta'));
+   const sourceUrl=tokenUnlockSafeUrl(item.source_url_snapshot);
+   if(sourceUrl){const a=document.createElement('a');a.href=sourceUrl;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Open Tokenomist API source endpoint';card.append(a);}
+   card.append(safeText('small','Imported '+new Date(item.retrieved_at).toLocaleString()+' · Importer '+item.imported_by+' · Public eligible: '+String(item.public_eligible),'muted'));
+   if(item.status!=='pending_review'){
+    card.append(safeText('div','Decision by '+(item.reviewed_by||'unknown')+' · '+(item.reviewed_at?new Date(item.reviewed_at).toLocaleString():'timestamp missing')+' · Review due '+(item.review_due_at?new Date(item.review_due_at).toLocaleDateString():'not applicable'),'project-meta'));
+    const {data:decisions,error:de}=await supabase.from('token_unlock_review_decisions').select('decision,rationale,reviewer_id,created_at,evidence_source_id').eq('candidate_id',item.id).order('created_at',{ascending:false}).limit(5);
+    if(de)card.append(safeText('p','Decision history unavailable: '+de.message,'message error'));
+    (decisions||[]).forEach(d=>{card.append(safeText('p',d.decision.toUpperCase()+' by '+d.reviewer_id+' · '+new Date(d.created_at).toLocaleString(),'project-meta'));card.append(safeText('p',d.rationale,'muted'));});
+    list.append(card);continue;
+   }
+   if(item.imported_by===currentUser.id){
+    card.append(safeText('p','Independent review required: the importer cannot approve or reject this candidate.','candidate-warning'));
+    list.append(card);continue;
+   }
+   if(!['admin','reviewer'].includes(currentProfileRole)){list.append(card);continue;}
+   const {data:ev,error:ee}=await supabase.from('evidence_sources').select('id,title,publisher,source_url,checked_at,review_due_at').eq('project_id',item.project_id).eq('status','verified').gt('review_due_at',new Date().toISOString());
+   if(ee){card.append(safeText('p','Could not load verified source evidence: '+ee.message,'message error'));list.append(card);continue;}
+   const validSources=(ev||[]).filter(s=>s.checked_at&&s.review_due_at&&(
+    String(s.publisher||'').toLowerCase().includes('tokenomist')||
+    /^https:\/\/(?:[a-z0-9-]+\.)?tokenomist\.ai\//i.test(s.source_url||'')
+   ));
+   const grid=safeText('div','','candidate-grid');
+   const sourceLabel=safeText('label','Verified Tokenomist source evidence (same project)');
+   const sourceSelect=document.createElement('select');sourceSelect.add(new Option(validSources.length?'Select current source record':'No current verified Tokenomist source evidence',''));
+   validSources.forEach(s=>sourceSelect.add(new Option(s.title+' · '+s.publisher+' · due '+new Date(s.review_due_at).toLocaleDateString(),s.id)));
+   sourceLabel.append(sourceSelect);grid.append(sourceLabel);
+   const dueLabel=safeText('label','Next candidate review due date');
+   const due=document.createElement('input');due.type='date';due.min=new Date(Date.now()+86400000).toISOString().slice(0,10);dueLabel.append(due);grid.append(dueLabel);
+   card.append(grid);
+   const checks=safeText('div','','candidate-checks');
+   const makeCheck=(label)=>{const wrap=safeText('label','');const input=document.createElement('input');input.type='checkbox';wrap.append(input,safeText('span',label));checks.append(wrap);return input;};
+   const projectCheck=makeCheck('Project/ticker mapping confirmed');
+   const eventCheck=makeCheck('Unlock date, amount and allocation checked');
+   const evidenceCheck=makeCheck('Official Tokenomist source evidence checked');
+   card.append(checks);
+   const rationaleLabel=safeText('label','Reviewer rationale (minimum 30 characters)');
+   const rationale=document.createElement('textarea');rationale.rows=3;rationale.maxLength=2000;rationale.placeholder='Explain what you checked, source scope and any limitations.';rationaleLabel.append(rationale);card.append(rationaleLabel);
+   const actions=safeText('div','','workflow-actions');
+   const approve=document.createElement('button');approve.type='button';approve.className='primary';approve.textContent='Approve candidate internally';
+   const reject=document.createElement('button');reject.type='button';reject.className='secondary';reject.textContent='Reject candidate';
+   approve.addEventListener('click',()=>decideTokenUnlockCandidate(item,{decision:'approved',sourceSelect,due,projectCheck,eventCheck,evidenceCheck,rationale,approve,reject}));
+   reject.addEventListener('click',()=>decideTokenUnlockCandidate(item,{decision:'rejected',sourceSelect,due,projectCheck,eventCheck,evidenceCheck,rationale,approve,reject}));
+   if(!validSources.length)approve.disabled=true;
+   actions.append(approve,reject);card.append(actions);
+   if(!validSources.length)card.append(safeText('p','Approval is disabled until this project has a current verified Tokenomist evidence source. Add and independently verify the official API documentation/source record first.','candidate-warning'));
+   list.append(card);
+  }
+  tokenUnlockMessage('Loaded '+(candidates?.length||0)+' candidate records. Only different staff identities can review; public publication is not part of this workflow.');
+ }catch(err){
+  list.replaceChildren(safeText('p','Candidate queue failed to load: '+(err?.message||String(err)),'message error'));
+  tokenUnlockMessage('Could not load candidate queue: '+(err?.message||String(err)),true);
+ }finally{$('refreshTokenUnlockCandidates').disabled=false;}
+}
+async function decideTokenUnlockCandidate(item,controls){
+ const {decision,sourceSelect,due,projectCheck,eventCheck,evidenceCheck,rationale,approve,reject}=controls;
+ const projectId=item.project_id;
+ const {data:project,error:projectError}=await supabase.from('projects').select('id,ticker').eq('id',projectId).maybeSingle();
+ if(projectError||!project||String(project.ticker||'').toUpperCase()!==String(item.ticker||'').toUpperCase()){
+  tokenUnlockMessage('Project ticker mismatch. Candidate cannot be approved or rejected until the mapping is corrected in a new candidate import.',true);return;
+ }
+ if(rationale.value.trim().length<30){tokenUnlockMessage('Reviewer rationale must be at least 30 characters.',true);return;}
+ let evidenceId=null,reviewDueAt=null;
+ if(decision==='approved'){
+  if(!projectCheck.checked||!eventCheck.checked||!evidenceCheck.checked){tokenUnlockMessage('Confirm project mapping, event details and source evidence before approval.',true);return;}
+  evidenceId=sourceSelect.value;
+  if(!evidenceId||!due.value){tokenUnlockMessage('Select a current Tokenomist evidence source and review due date.',true);return;}
+  reviewDueAt=new Date(due.value+'T23:59:59Z').toISOString();
+ }
+ approve.disabled=true;reject.disabled=true;tokenUnlockMessage('Saving independent review decision…');
+ const {data,error}=await supabase.rpc('ahplax_review_token_unlock_candidate',{
+  p_candidate_id:item.id,p_decision:decision,p_evidence_source_id:evidenceId,
+  p_project_match_confirmed:decision==='approved'?projectCheck.checked:false,
+  p_event_details_confirmed:decision==='approved'?eventCheck.checked:false,
+  p_source_evidence_confirmed:decision==='approved'?evidenceCheck.checked:false,
+  p_rationale:rationale.value.trim(),p_review_due_at:reviewDueAt
+ });
+ approve.disabled=false;reject.disabled=false;
+ if(error){tokenUnlockMessage('Review decision failed: '+error.message,true);return;}
+ tokenUnlockMessage('Candidate '+decision+' and review decision recorded. Public calendar remains unchanged.');
+ await loadTokenUnlockCandidates();
+}
+async function importTokenUnlockCandidateFeed(){
+ if(currentProfileRole!=='admin'){tokenUnlockMessage('Only administrators may import candidate feed rows.',true);return;}
+ const button=$('importTokenUnlockCandidates');button.disabled=true;button.textContent='Loading feed…';
+ try{
+  const response=await fetch('../data/token-unlock-candidates.json',{cache:'no-store'});
+  if(!response.ok)throw new Error('Candidate feed unavailable (HTTP '+response.status+'). Run the licensed Tokenomist sync first.');
+  const feed=await response.json();
+  if(feed.provider!=='Tokenomist API'||!Array.isArray(feed.events))throw new Error('Candidate feed provider/schema is invalid.');
+  if(!feed.events.length)throw new Error('Candidate feed contains no valid events.');
+  const {data:projects,error}=await supabase.from('projects').select('id,name,ticker');
+  if(error)throw error;
+  const byTicker=new Map();
+  (projects||[]).forEach(p=>{const key=String(p.ticker||'').toUpperCase();if(!key)return;if(!byTicker.has(key))byTicker.set(key,[]);byTicker.get(key).push(p);});
+  const rows=[],skipped=[];
+  for(const event of feed.events){
+   const ticker=String(event.ticker||'').toUpperCase(),matches=byTicker.get(ticker)||[];
+   if(matches.length!==1){skipped.push(ticker+': '+(matches.length?'ambiguous project ticker':'no exact AhplaX project ticker'));continue;}
+   const tokenId=String(event.tokenomist_token_id||'');
+   const sourceUrl=tokenUnlockSafeUrl('https://api.tokenomist.ai/v4/unlock/events?tokenId='+encodeURIComponent(tokenId));
+   if(!tokenId||!sourceUrl||!Number.isFinite(Date.parse(event.unlock_date))||!Number.isFinite(Number(event.token_amount))||Number(event.token_amount)<=0){skipped.push(ticker+': invalid event fields');continue;}
+   rows.push({
+    candidate_key:String(event.candidate_id||[ticker,event.unlock_date,event.token_amount].join(':')).slice(0,240),
+    project_id:matches[0].id,ticker,provider_project_name:String(event.project_name||'').slice(0,180),
+    provider_symbol:String(event.symbol||ticker).toUpperCase(),tokenomist_token_id:tokenId,
+    unlock_date:new Date(event.unlock_date).toISOString(),token_amount:Number(event.token_amount),
+    allocation_breakdown:Array.isArray(event.allocation_breakdown)?event.allocation_breakdown:[],
+    precision:String(event.precision||'not supplied').slice(0,200),source_type:String(event.source_type||'Tokenomist API').slice(0,120),
+    provider_updated_at:event.provider_updated_at&&Number.isFinite(Date.parse(event.provider_updated_at))?new Date(event.provider_updated_at).toISOString():null,
+    provider:'Tokenomist',source_url_snapshot:sourceUrl,
+    retrieved_at:event.retrieved_at&&Number.isFinite(Date.parse(event.retrieved_at))?new Date(event.retrieved_at).toISOString():new Date().toISOString(),
+    imported_by:currentUser.id,status:'pending_review',public_eligible:false
+   });
+  }
+  if(!rows.length)throw new Error('No rows passed exact ticker and field validation. '+skipped.join(' | '));
+  const {data,error:insertError}=await supabase.from('token_unlock_candidates').upsert(rows,{onConflict:'candidate_key',ignoreDuplicates:true}).select('id');
+  if(insertError)throw insertError;
+  tokenUnlockMessage('Feed processed: '+rows.length+' valid candidate rows submitted; '+(insertedCount(data)||0)+' newly inserted. '+skipped.length+' skipped. '+skipped.slice(0,8).join(' | '));
+  await loadTokenUnlockCandidates();
+ }catch(err){tokenUnlockMessage('Candidate feed import failed: '+(err?.message||String(err)),true);}
+ finally{button.disabled=false;button.textContent='Load candidate feed';}
+}
+function insertedCount(data){return Array.isArray(data)?data.length:0;}
+$('refreshTokenUnlockCandidates')?.addEventListener('click',loadTokenUnlockCandidates);
+$('importTokenUnlockCandidates')?.addEventListener('click',importTokenUnlockCandidateFeed);
+const previousVerifyAdminForUnlock=verifyAdmin;
+verifyAdmin=async function(user){
+ await previousVerifyAdminForUnlock(user);
+ if(dashboard&&!dashboard.hidden&&['admin','reviewer'].includes(currentProfileRole))await loadTokenUnlockCandidates();
+};

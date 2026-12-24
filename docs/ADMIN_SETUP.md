@@ -26,8 +26,9 @@ Open **SQL Editor** in Supabase and run these files in order:
 10. `supabase/migrations/0010_lock_assessment_workflow_transitions.sql`
 11. `supabase/migrations/0011_public_research_indicator_access.sql`
 12. `supabase/migrations/0012_tighten_public_risk_findings.sql`
+13. `supabase/migrations/0013_evidence_freshness_controls.sql`
 
-For each file, click **New Query**, paste the complete SQL contents (not the filename/path), then click **Run**. Do not rerun 0001 or 0002 if they already succeeded. Migration 0002 enforces same-project verified evidence links. Migrations 0004–0010 add indicator-level scoring, append-only approvals, Research Lead assignments, staff-role management, database-enforced publication gates, hardened role-check helpers, and immutable assessment transitions. Migration 0009 moves SECURITY DEFINER role-check logic into a non-exposed schema; migration 0010 blocks direct publication inserts and post-review content changes; migration 0011 permits public indicator-level reads only for published assessments belonging to published projects; migration 0012 applies the same project-publication check to public risk findings. Apply each migration only once and in order. The score is calculated only when the database approves a valid publication transition. Do not seed invented project scores.
+For each file, click **New Query**, paste the complete SQL contents (not the filename/path), then click **Run**. Do not rerun 0001 or 0002 if they already succeeded. Migration 0002 enforces same-project verified evidence links. Migrations 0004–0010 add indicator-level scoring, append-only approvals, Research Lead assignments, staff-role management, database-enforced publication gates, hardened role-check helpers, and immutable assessment transitions. Migration 0009 moves SECURITY DEFINER role-check logic into a non-exposed schema; migration 0010 blocks direct publication inserts and post-review content changes; migration 0011 permits public indicator-level reads only for published assessments belonging to published projects; migration 0012 applies the same project-publication check to public risk findings; migration 0013 adds reviewer-set evidence review deadlines and database-enforced freshness checks for indicator scoring, review submission and publication. Apply each migration only once and in order. The score is calculated only when the database approves a valid publication transition. Do not seed invented project scores.
 
 ## 3. Create and promote the first administrator
 
@@ -71,7 +72,7 @@ Sign in with the administrator account. The page checks `profiles.role` and perm
 - Supabase email/password sign-in and sign-out.
 - Role-based console access for reviewer and administrator accounts.
 - Project list and counts; project records are created as drafts.
-- Add evidence records and review them as verified or rejected with a reviewer note.
+- Add evidence records and review them as verified or rejected with a reviewer note and reviewer-set next review date. Overdue evidence must be re-verified before it can support an indicator.
 - Create assessment drafts, add risk findings, and capture 30 indicator-level reviews.
 - Draft readiness preview requires all 30 indicators and verified evidence.
 - Admins can change existing profile roles and assign a Research Lead.
@@ -83,7 +84,7 @@ Sign in with the administrator account. The page checks `profiles.role` and perm
 ## Not yet included
 
 - Public approval identity/history display (the publication gate enforces the two approvals; public pages do not expose approver identities).
-- Automatic evidence freshness / expiry enforcement.
+- Automated background reminders or scheduled expiry jobs (freshness is checked dynamically at use time and by database gates).
 - Immutable audit-log write workflow.
 - MFA enrollment flow, password reset UI, rate-limit configuration, backups, monitoring, independent security review, or formal penetration test.
 

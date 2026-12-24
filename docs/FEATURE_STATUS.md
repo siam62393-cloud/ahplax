@@ -2,7 +2,9 @@
 
 ## Available in the current front-end prototype
 - Responsive dashboard and mobile navigation.
-- CoinGecko market overview and Top 100 explorer, search, sorting and pagination.
+- CoinGecko market overview, Top 10 dashboard list and Top 100 explorer, search, sorting and pagination.
+- Tokenomics Intelligence page with top-20 supply / FDV table from CoinGecko and explicit missing-value handling.
+- Tokenomist information panel and API integration/licensing documentation; actual Tokenomist unlock/allocation/emission data is not connected pending public redistribution rights and secure server-side setup.
 - Browser-local watchlist and market-data comparison.
 - Trust methodology and research disclosure pages.
 - Supabase Admin Console with draft projects, evidence submission/review, risk findings and assessment drafts.
@@ -34,6 +36,7 @@
 - No project has been researched or rated yet. The live database currently has no published project assessments.
 
 ## Not yet implemented
+- Tokenomist API ingestion/proxy and public unlock/vesting/emission dataset (requires appropriate redistribution licence and server-side API secret).
 - Public Research Library is implemented; no project assessment has yet been published in the live database, so no Trust Score pages are populated.
 - Scheduled reminders and background expiry notifications (freshness is evaluated dynamically; no arbitrary global evidence lifetime is assumed).
 - Public display of approval identities and approval comments.

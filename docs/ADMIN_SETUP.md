@@ -21,7 +21,9 @@ Open **SQL Editor** in Supabase and run these files in order:
 5. `supabase/migrations/0005_restrict_indicator_trigger_function.sql`
 6. `supabase/migrations/0006_independent_review_and_publication_gate.sql`
 7. `supabase/migrations/0007_publication_gate_uuid_fix_and_staff_roles.sql`
-8. `supabase/migrations/0008_tighten_approval_permissions.sql`\n9. `supabase/migrations/0009_harden_role_helper_functions.sql`
+8. `supabase/migrations/0008_tighten_approval_permissions.sql`
+9. `supabase/migrations/0009_harden_role_helper_functions.sql`
+10. `supabase/migrations/0010_lock_assessment_workflow_transitions.sql`
 
 For each file, click **New Query**, paste the complete SQL contents (not the filename/path), then click **Run**. Do not rerun 0001 or 0002 if they already succeeded. Migration 0002 enforces same-project verified evidence links. Migrations 0004–0010 add indicator-level scoring, append-only approvals, Research Lead assignments, staff-role management, database-enforced publication gates, hardened role-check helpers, and immutable assessment transitions. Migration 0009 moves SECURITY DEFINER role-check logic into a non-exposed schema; migration 0010 blocks direct publication inserts and post-review content changes. Apply each migration only once and in order. The score is calculated only when the database approves a valid publication transition. Do not seed invented project scores.
 

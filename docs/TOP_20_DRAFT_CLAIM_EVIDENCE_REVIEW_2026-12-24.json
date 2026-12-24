@@ -140,7 +140,7 @@
       "evidence_url": "https://docs.avax.network/docs/primary-network",
       "relation": "supports",
       "locator": "Primary Network > three blockchains",
-      "supporting_passage": "The Primary Network is a special Avalanche L1 that runs three blockchains: the Contract Chain (C-Chain), the Platform Chain (P-Chain), and the Exchange Chain (X-Chain).",
+      "supporting_passage": "The Primary Network is a special Avalanche L1 that runs three blockchains.",
       "interpretation_note": "This supports the three-chain architecture described in the official documentation. It does not imply that every application-specific chain has identical properties.",
       "review_status": "source_passage_checked"
     },

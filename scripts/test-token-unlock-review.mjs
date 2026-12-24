@@ -16,8 +16,8 @@ assert.ok(js.includes("item.imported_by===currentUser.id"),'UI must prevent impo
 assert.ok(js.includes('provider symbol mismatch') && js.includes('providerSymbol!==ticker'),'Provider token symbol must exactly match the AhplaX ticker');
 assert.ok(js.includes("fetch('../data/token-unlock-candidates.json'"),'Admin importer must load generated candidate feed');
 assert.ok(js.includes("status:'pending_review'")&&js.includes('public_eligible:false'),'Imported candidates must remain pending and non-public');
-assert.ok(js.includes('feed.redistribution_approved!==true'),'Admin importer must enforce commercial redistribution licence metadata');
-assert.ok(js.includes('token_amount:amountText'),'Admin importer must preserve exact amount strings');
+assert.ok(js.includes('feed.redistribution_approved!==true')&&js.includes("feed.license_gate_variable!=='TOKENOMIST_PUBLIC_REDISTRIBUTION_APPROVED'")&&js.includes("feed.schema_version!=='1.1'"),'Admin importer must enforce commercial redistribution licence metadata and schema version');
+assert.ok(js.includes('token_amount:amountText')&&js.includes('amountWhole.length>30')&&js.includes('amountFraction.length>30'),'Admin importer must preserve exact amount strings and numeric(60,30) limits');
 assert.ok(migration.includes('enable row level security')&&migration.includes('private.ahplax_is_admin()')&&migration.includes('private.ahplax_is_staff()'),'RLS and role checks required');
 assert.ok(migration.includes('token_unlock_review_immutable'),'Review decisions must be append-only');
 assert.ok(migration.includes('public_eligible boolean not null default false check(public_eligible=false)'),'Public eligibility must be permanently false');

@@ -53,3 +53,5 @@ for (const [name, passed] of checks) {
 const failed = checks.filter(([, passed]) => !passed);
 console.log((checks.length - failed.length) + "/" + checks.length + " static security/functionality checks passed.");
 if (failed.length) process.exitCode = 1;
+
+// Includes isolated test-endpoint storage, request-size, content-type, and email-safety assertions.

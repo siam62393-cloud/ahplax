@@ -21,6 +21,13 @@
 <div class="welcome"><div><p class="eyebrow">AHPLAX CONTROL CENTER</p><h1>Admin Dashboard</h1><p class="muted">Manage research records. Public visitors only see explicitly published content.</p></div><button id="signout" class="secondary">Sign out</button></div>
 <div class="stats"><article><span>Projects</span><b id="projectCount">—</b></article><article><span>Draft projects</span><b id="draftCount">—</b></article><article><span>Published projects</span><b id="publishedCount">—</b></article></div>
 <section class="panel freshness-panel"><div class="panel-head"><div><p class="eyebrow">EVIDENCE MONITORING</p><h2>Evidence freshness overview</h2></div><button id="refreshFreshness" class="secondary" type="button">Refresh status</button></div><div class="freshness-stats"><article><span>Verified · current</span><b id="freshCurrent">—</b></article><article><span>Review due within 30 days</span><b id="freshDueSoon">—</b></article><article><span>Stale / missing deadline</span><b id="freshStale">—</b></article><article><span>Pending review</span><b id="freshPending">—</b></article></div><p id="freshnessMessage" class="message" role="status">Loading evidence status…</p><p class="muted">Counts reflect evidence records visible to your staff role. Stale evidence is not eligible for indicator reviews or publication.</p></section>
+<section class="panel ownership-panel">
+ <div class="panel-head"><div><p class="eyebrow">TOP 20 · SOURCE GOVERNANCE</p><h2>Evidence source ownership confidence</h2></div><button id="refreshTop20Ownership" class="secondary" type="button">Refresh sources</button></div>
+ <p class="muted">Publisher/maintainer association confidence is separate from evidence verification. High confidence does not mean the source is verified, and it does not prove legal domain registrant ownership.</p>
+ <div id="top20OwnershipSummary" class="freshness-stats"><article><span>High confidence</span><b>—</b></article><article><span>Medium confidence</span><b>—</b></article><article><span>Low confidence</span><b>—</b></article><article><span>Evidence verified</span><b>—</b></article></div>
+ <div id="top20OwnershipList" class="project-list"><p class="muted">Loading Top 20 ownership details…</p></div>
+ <p id="top20OwnershipMessage" class="message" role="status"></p>
+</section>
 <div class="workspace">
 <section class="panel"><div class="panel-head"><div><p class="eyebrow">PROJECT DIRECTORY</p><h2>Add a project</h2></div></div>
 <form id="projectForm" class="project-form">

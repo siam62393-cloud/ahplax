@@ -37,6 +37,8 @@ jobs:
         run: node scripts/test-reviewer-invite.mjs
       - name: Test public claim evidence rendering
         run: node scripts/test-public-claim-ledger.mjs
+      - name: Test authenticated bulk claim importer
+        run: node scripts/test-bulk-claim-import.mjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload static site

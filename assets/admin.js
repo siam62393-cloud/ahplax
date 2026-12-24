@@ -1019,8 +1019,8 @@ async function importTokenUnlockCandidateFeed(){
   for(const event of feed.events){
    const ticker=String(event.ticker||'').toUpperCase(),matches=byTicker.get(ticker)||[];
    if(matches.length!==1){skipped.push(ticker+': '+(matches.length?'ambiguous project ticker':'no exact AhplaX project ticker'));continue;}
-   const providerSymbol=String(event.symbol||ticker).toUpperCase();
-   if(providerSymbol!==ticker){skipped.push(ticker+': provider symbol mismatch ('+providerSymbol+')');continue;}
+   const providerSymbol=String(event.symbol||'').toUpperCase();
+   if(!providerSymbol||providerSymbol!==ticker){skipped.push(ticker+': provider symbol mismatch ('+providerSymbol+')');continue;}
    const tokenId=String(event.tokenomist_token_id||'');
    const amountText=String(event.token_amount??'').trim();
    const [amountWhole,amountFraction='']=amountText.split('.');

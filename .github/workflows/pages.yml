@@ -25,7 +25,9 @@ jobs:
         with:
           node-version: 20
       - name: Check JavaScript syntax
-        run: node --check assets/app.js
+        run: |
+          node --check assets/app.js
+          node --check assets/admin.js
       - name: Validate site structure
         run: node scripts/check-site.mjs
       - name: Configure Pages

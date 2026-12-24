@@ -17,7 +17,7 @@ const today=new Date();const start=isoDate(today);const end=isoDate(new Date(tod
 const fail=(m)=>{throw new Error(m)};
 function decimalString(value){
  if(typeof value==='string'){
-  const v=value.trim(); if(!/^\\d+(?:\\.\\d+)?$/.test(v))return null;
+  const v=value.trim(); if(!/^\d+(?:\.\d+)?$/.test(v))return null;
   const [whole,fraction='']=v.split('.'); if(whole.length>30||fraction.length>30||!/[1-9]/.test(v))return null; return v;
  }
  if(typeof value==='number'&&Number.isFinite(value)){if(Number.isInteger(value)&&!Number.isSafeInteger(value))return null;return decimalString(String(value));}

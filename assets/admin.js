@@ -125,8 +125,27 @@ async function loadEvidence(projectId) {
   const {data,error}=await supabase.from('evidence_sources').select('id,title,kind,source_url,status,checked_at,review_due_at,reviewer_note').eq('project_id',projectId).order('created_at',{ascending:false});
   if(error){list.replaceChildren(safeText('p',error.message,'message error'));return;}
   list.replaceChildren();
-  if(!data?.length){list.append(safeText('p','No evidence records yet.','muted'));return;}
+  if(!data?.length){list.append(safeText('p','No evidence records yet.','muted'));await loadEvidenceAuditHistory(projectId);return;}
   data.forEach(item=>{const card=safeText('article','','project-item');card.append(safeText('strong',item.title));const due=item.review_due_at?new Date(item.review_due_at):null;const stale=item.status==='verified'&&(!due||due<=new Date());const state=stale?'verified · STALE — re-verify required':item.status+(due?' · review due '+due.toLocaleDateString():'');card.append(safeText('div',item.kind+' · '+state,'project-meta'));if(item.checked_at)card.append(safeText('small','Last checked '+new Date(item.checked_at).toLocaleString(),'muted'));const a=document.createElement('a');a.href=item.source_url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Open source';card.append(a);if(item.reviewer_note)card.append(safeText('p',item.reviewer_note,'muted'));const actions=safeText('div','','project-meta');if(item.status==='pending'||stale){const verify=document.createElement('button');verify.type='button';verify.className='secondary';verify.textContent=stale?'Re-verify':'Mark verified';verify.addEventListener('click',()=>reviewEvidence(item.id,'verified',projectId));actions.append(verify);}if(item.status==='pending'){const reject=document.createElement('button');reject.type='button';reject.className='secondary';reject.textContent='Reject';reject.addEventListener('click',()=>reviewEvidence(item.id,'rejected',projectId));actions.append(reject);}card.append(actions);list.append(card);});
+  await loadEvidenceAuditHistory(projectId);
+}
+async function loadEvidenceAuditHistory(projectId){
+ const list=$('evidenceAuditList');if(!list)return;list.replaceChildren(safeText('p','Loading evidence history…','muted'));
+ if(!projectId){list.replaceChildren(safeText('p','Select a project to view its evidence history.','muted'));return;}
+ if(currentProfileRole!=='admin'){list.replaceChildren(safeText('p','Evidence history is restricted to administrators.','muted'));return;}
+ const {data,error}=await supabase.from('audit_logs').select('actor_id,action,record_id,details,created_at').eq('table_name','evidence_sources').contains('details',{project_id:projectId}).order('created_at',{ascending:false}).limit(100);
+ if(error){list.replaceChildren(safeText('p','History unavailable: '+error.message,'message error'));return;}
+ list.replaceChildren();if(!data?.length){list.append(safeText('p','No evidence changes recorded yet.','muted'));return;}
+ data.forEach(entry=>{const d=entry.details||{},snapshot=d.new||d.old||{},card=safeText('article','','project-item');
+  const labels={evidence_submitted:'Evidence submitted',evidence_updated:'Evidence updated',evidence_deleted:'Evidence deleted'};
+  card.append(safeText('strong',(labels[entry.action]||entry.action)+' · '+(snapshot.title||'Evidence record')));
+  card.append(safeText('div',new Date(entry.created_at).toLocaleString()+' · Actor: '+(entry.actor_id||'System / unavailable')+' · Record: '+entry.record_id,'project-meta'));
+  const oldStatus=d.old?.status,newStatus=d.new?.status;
+  if(oldStatus||newStatus)card.append(safeText('p','Status: '+(oldStatus||'—')+' → '+(newStatus||'—'),'muted'));
+  if(d.new?.review_due_at||d.old?.review_due_at)card.append(safeText('p','Review due: '+(d.old?.review_due_at||'—')+' → '+(d.new?.review_due_at||'—'),'muted'));
+  const note=d.new?.reviewer_note||d.old?.reviewer_note;if(note)card.append(safeText('p','Reviewer note: '+note,'muted'));
+  list.append(card);
+ });
 }
 $('evidenceProject').addEventListener('change',e=>loadEvidence(e.target.value));
 $('evidenceForm').addEventListener('submit',async e=>{e.preventDefault();message('evidenceMessage','Saving pending evidence…');const payload={project_id:$('evidenceProject').value,kind:$('evidenceKind').value,title:$('evidenceTitle').value.trim(),source_url:$('evidenceUrl').value.trim(),publisher:$('evidencePublisher').value.trim()||null,published_at:$('evidencePublished').value||null,reviewer_note:$('evidenceNote').value.trim()||null,status:'pending',submitted_by:currentUser.id};const {error}=await supabase.from('evidence_sources').insert(payload);if(error){message('evidenceMessage',error.message,true);return;}e.target.reset();message('evidenceMessage','Saved as pending. It is not publicly visible.');await loadEvidence(payload.project_id);});

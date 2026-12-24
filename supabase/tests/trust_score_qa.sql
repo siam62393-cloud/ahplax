@@ -147,7 +147,7 @@ begin
   end if;
 
   raise notice 'PASS: 30 indicators and preview/publication maps match';
-  raise notice 'PASS: six dimension weights total 100%';
+  raise notice 'PASS: six dimension weights total 100%%';
   raise notice 'PASS: missing / expired / wrong-project / pending / unknown evidence rejected';
   raise notice 'PASS: rating range and zero-vs-unknown semantics checked';
   raise notice 'PASS: weighted score fixture = 57.5';

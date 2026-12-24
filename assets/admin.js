@@ -92,3 +92,34 @@ $('projectForm').addEventListener('submit', async e => {
   e.target.reset(); delete $('projectSlug').dataset.edited;
   message('projectMessage','Project saved.'); await loadProjects();
 });
+
+// Evidence-based research workflows. All new records are saved as drafts/pending.
+let cachedProjects = [];
+async function loadResearchProjects() {
+  const {data,error}=await supabase.from('projects').select('id,name,slug,status').order('name');
+  if(error){ message('evidenceMessage',error.message,true); return; }
+  cachedProjects=data||[];
+  for (const id of ['evidenceProject','assessmentProject']) {
+    const select=$(id); const previous=select.value; select.replaceChildren(new Option('Select project',''));
+    cachedProjects.forEach(p=>select.add(new Option(p.name+' ('+p.status+')',p.id)));
+    if(previous) select.value=previous;
+  }
+}
+async function loadEvidence(projectId) {
+  const list=$('evidenceList'); list.replaceChildren(safeText('p','Loading evidence…','muted'));
+  if(!projectId){list.replaceChildren(safeText('p','Select a project to view its evidence.','muted'));return;}
+  const {data,error}=await supabase.from('evidence_sources').select('id,title,kind,source_url,status,checked_at,reviewer_note').eq('project_id',projectId).order('created_at',{ascending:false});
+  if(error){list.replaceChildren(safeText('p',error.message,'message error'));return;}
+  list.replaceChildren();
+  if(!data?.length){list.append(safeText('p','No evidence records yet.','muted'));return;}
+  data.forEach(item=>{const card=safeText('article','','project-item');card.append(safeText('strong',item.title));card.append(safeText('div',item.kind+' · '+item.status,'project-meta'));const a=document.createElement('a');a.href=item.source_url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Open source';card.append(a);if(item.reviewer_note)card.append(safeText('p',item.reviewer_note,'muted'));list.append(card);});
+}
+$('evidenceProject').addEventListener('change',e=>loadEvidence(e.target.value));
+$('evidenceForm').addEventListener('submit',async e=>{e.preventDefault();message('evidenceMessage','Saving pending evidence…');const payload={project_id:$('evidenceProject').value,kind:$('evidenceKind').value,title:$('evidenceTitle').value.trim(),source_url:$('evidenceUrl').value.trim(),publisher:$('evidencePublisher').value.trim()||null,published_at:$('evidencePublished').value||null,reviewer_note:$('evidenceNote').value.trim()||null,status:'pending',submitted_by:currentUser.id};const {error}=await supabase.from('evidence_sources').insert(payload);if(error){message('evidenceMessage',error.message,true);return;}e.target.reset();message('evidenceMessage','Saved as pending. It is not publicly visible.');await loadEvidence(payload.project_id);});
+async function loadAssessments(){const {data,error}=await supabase.from('assessments').select('id,project_id,version,status,methodology_version,created_at,projects(name)').order('created_at',{ascending:false});const list=$('assessmentList');list.replaceChildren();if(error){list.append(safeText('p',error.message,'message error'));return;}if(!data?.length){list.append(safeText('p','No assessments yet.','muted'));return;}const sel=$('riskAssessment');sel.replaceChildren(new Option('Select assessment',''));data.forEach(a=>{const name=a.projects?.name||'Project';const label=name+' · v'+a.version+' · '+a.status;sel.add(new Option(label,a.id));const card=safeText('article','','project-item');card.append(safeText('strong',label));card.append(safeText('div','Methodology: '+a.methodology_version,'project-meta'));list.append(card);});}
+$('assessmentForm').addEventListener('submit',async e=>{e.preventDefault();message('assessmentMessage','Creating draft…');const projectId=$('assessmentProject').value;const {data:prior,error:priorError}=await supabase.from('assessments').select('version').eq('project_id',projectId).order('version',{ascending:false}).limit(1);if(priorError){message('assessmentMessage',priorError.message,true);return;}const payload={project_id:projectId,version:(prior?.[0]?.version||0)+1,status:'draft',methodology_version:$('methodologyVersion').value.trim(),summary:$('assessmentSummary').value.trim(),limitations:$('assessmentLimitations').value.trim(),prepared_by:currentUser.id,overall_score:null,evidence_coverage:null,confidence_label:null};const {error}=await supabase.from('assessments').insert(payload);if(error){message('assessmentMessage',error.message,true);return;}e.target.reset();$('methodologyVersion').value='Draft v0.1';message('assessmentMessage','Assessment draft created. No score was generated.');await loadAssessments();});
+async function loadRiskEvidence(assessmentId){const sel=$('riskEvidence');sel.replaceChildren(new Option('No linked evidence',''));if(!assessmentId)return;const {data:a}=await supabase.from('assessments').select('project_id').eq('id',assessmentId).maybeSingle();if(!a)return;const {data}=await supabase.from('evidence_sources').select('id,title,status').eq('project_id',a.project_id);(data||[]).forEach(x=>sel.add(new Option(x.title+' · '+x.status,x.id)));}
+$('riskAssessment').addEventListener('change',e=>loadRiskEvidence(e.target.value));
+$('riskForm').addEventListener('submit',async e=>{e.preventDefault();message('riskMessage','Saving risk finding…');const payload={assessment_id:$('riskAssessment').value,severity:$('riskSeverity').value,title:$('riskTitle').value.trim(),description:$('riskDescription').value.trim(),evidence_source_id:$('riskEvidence').value||null,status:'open'};const {error}=await supabase.from('risk_findings').insert(payload);if(error){message('riskMessage',error.message,true);return;}e.target.reset();message('riskMessage','Risk finding saved. It remains part of a draft assessment until reviewed and published.');});
+const originalVerifyAdmin=verifyAdmin;
+verifyAdmin=async function(user){await originalVerifyAdmin(user);if(dashboard && !dashboard.hidden){await loadResearchProjects();await loadAssessments();}};

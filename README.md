@@ -107,3 +107,7 @@ Possible future backend: Next.js/TypeScript and Supabase/PostgreSQL, subject to 
 ## Disclaimer
 
 AhplaX is an educational research project. It does not provide trading execution, custody, buy/sell signals, or promised returns. Research can be incomplete or become outdated. Always verify primary sources independently.
+
+
+## Methodology v1.0 indicator review
+The current database includes `supabase/migrations/0004_indicator_level_methodology.sql`. It adds 30 indicator-level evidence review records and replaces the draft preview with a strict all-30-indicator readiness check. The migration is already applied to the connected Supabase project. It does not implement independent approval or publication; draft preview is internal only.

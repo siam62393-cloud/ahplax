@@ -42,7 +42,19 @@ where id = 'REPLACE-WITH-VERIFIED-AUTH-USER-UUID';
 
 Do not send passwords, recovery codes, API keys, or private credentials in chat or commit them to GitHub.
 
-## 4. Open the console
+## 4. Create separate research staff accounts
+
+Create separate Auth users for the people who will perform research and approvals. The preparer, Independent Reviewer, and Research Lead must be three different people for each assessment.
+
+1. Create each user's account in Supabase **Authentication → Users**.
+2. Sign in as the administrator and open **Manage reviewers & Research Leads** in the Admin Console.
+3. Select the new user's profile and set the role to **Reviewer**.
+4. Assign a different Reviewer/Admin profile as **Research Lead**.
+5. Each reviewer signs in with their own account; do not share administrator credentials.
+
+A Research Lead assignment does not replace the user's Reviewer/Admin access. An approval is tied to the signed-in user's ID and cannot be edited or deleted. A rejected assessment version must be revised as a new version.
+
+## 5. Open the console
 
 After the config file is saved and the GitHub Pages deployment completes, visit:
 

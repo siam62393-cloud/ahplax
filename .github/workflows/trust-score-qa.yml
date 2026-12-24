@@ -29,8 +29,11 @@ jobs:
         with:
           version: latest
 
-      - name: Start local Supabase stack
-        run: supabase start
+      - name: Start local PostgreSQL only
+        run: supabase db start
+
+      - name: Apply repository migrations to clean database
+        run: supabase db reset
 
       - name: Run Trust Score database QA tests
         run: supabase test db supabase/tests/trust_score_qa.sql

@@ -69,6 +69,33 @@ Deno.serve(async (req: Request) => {
   const adminClient = createClient(supabaseUrl, serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
+
+  // Fail closed: never send an invitation if the database limiter cannot be checked.
+  const { data: rateLimit, error: rateLimitError } = await adminClient.rpc(
+    "consume_reviewer_invite_rate_limit",
+    { p_admin_id: userData.user.id },
+  );
+  if (rateLimitError || !rateLimit) {
+    return json({ error: "Invitation rate limit service is temporarily unavailable. Please try again later." }, 503);
+  }
+
+  if (rateLimit.allowed !== true) {
+    const retryAfter = Math.max(1, Number(rateLimit.retry_after_seconds) || 1);
+    return new Response(JSON.stringify({
+      error: "Too many reviewer invitations. Try again after the current 15-minute window.",
+      limit: 5,
+      window_seconds: 900,
+      retry_after_seconds: retryAfter,
+    }), {
+      status: 429,
+      headers: {
+        ...corsHeaders,
+        "Content-Type": "application/json",
+        "Retry-After": String(retryAfter),
+      },
+    });
+  }
+
   const { data: inviteData, error: inviteError } = await adminClient.auth.admin.inviteUserByEmail(email, {
     data: name ? { name } : {},
     redirectTo: "https://siam62393-cloud.github.io/ahplax/admin/",
@@ -77,11 +104,13 @@ Deno.serve(async (req: Request) => {
     return json({ error: inviteError?.message || "Supabase did not return the invited user." }, 400);
   }
 
-  const { error: roleError } = await adminClient
+  const { data: assignedProfile, error: roleError } = await adminClient
     .from("profiles")
     .update({ role: "reviewer" })
-    .eq("id", inviteData.user.id);
-  if (roleError) {
+    .eq("id", inviteData.user.id)
+    .select("id")
+    .maybeSingle();
+  if (roleError || !assignedProfile) {
     return json({
       invited: true,
       roleAssigned: false,
@@ -95,5 +124,6 @@ Deno.serve(async (req: Request) => {
     roleAssigned: true,
     email,
     message: "Reviewer invitation sent. The invited person must accept the email invitation and sign in with their own account.",
+    rate_limit: { limit: 5, window_seconds: 900, remaining: rateLimit.remaining },
   });
 });

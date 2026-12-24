@@ -331,7 +331,7 @@ $('claimForm')?.addEventListener('submit',async e=>{
  const payload={project_id:projectId,claim_key:$('claimKey').value.trim().toLowerCase(),claim_text:$('claimText').value.trim(),claim_category:$('claimCategory').value,limitation_note:$('claimLimitations').value.trim()||null,created_by:currentUser.id,status:'draft'};
  const {error}=await supabase.from('research_claims').insert(payload);
  if(error){message('claimMessage',error.message,true);return;}
- e.target.reset();message('claimMessage','Claim saved as Draft. Attach exact source passages before submission.');await loadClaimOptions(projectId);await loadClaims(projectId);
+ e.target.reset();$('claimProject').value=projectId;message('claimMessage','Claim saved as Draft. Attach exact source passages before submission.');await loadClaimOptions(projectId);await loadClaims(projectId);
 });
 $('claimPassageForm')?.addEventListener('submit',async e=>{
  e.preventDefault();message('passageMessage','Attaching source passage…');
@@ -340,7 +340,7 @@ $('claimPassageForm')?.addEventListener('submit',async e=>{
  if(ce||!claim){message('passageMessage',ce?.message||'Claim not found.',true);return;}
  const {data:source,error:se}=await supabase.from('evidence_sources').select('id,source_url,published_at').eq('id',sourceId).eq('project_id',claim.project_id).maybeSingle();
  if(se||!source){message('passageMessage',se?.message||'Evidence source does not match this project.',true);return;}
- const payload={claim_id:claim.id,project_id:claim.project_id,evidence_source_id:source.id,relation:$('passageRelation').value,locator:$('passageLocator').value.trim(),supporting_passage:$('passageText').value.trim(),interpretation_note:$('passageInterpretation').value.trim(),source_url_snapshot:source.source_url,source_date:source.published_at||null,added_by:currentUser.id};
+ const payload={claim_id:claim.id,project_id:claim.project_id,evidence_source_id:source.id,relation:$('passageRelation').value,locator:$('passageLocator').value.trim(),supporting_passage:$('passageText').value.trim(),interpretation_note:$('passageInterpretation').value.trim(),source_url_snapshot:source.source_url,source_date:source.published_at?new Date(source.published_at).toISOString().slice(0,10):null,added_by:currentUser.id};
  const {error}=await supabase.from('claim_evidence_passages').insert(payload);
  if(error){message('passageMessage',error.message,true);return;}
  e.target.reset();message('passageMessage','Exact source passage linked. The source itself remains in its existing review status.');await loadClaims(claim.project_id);await loadClaimOptions(claim.project_id);

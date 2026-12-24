@@ -2,7 +2,7 @@
 
 **Scope:** Ten AhplaX project records: Arbitrum, Avalanche, Cardano, Chainlink, Cosmos, Litecoin, Optimism, Polkadot, Polygon and Uniswap.
 
-**Database result:** 24 security-related evidence records have been added to Supabase for these projects. All 24 are **pending reviewer verification**. No record was marked verified, no indicator rating was assigned, and no Trust Score was produced.
+**Database result:** 23 security-related evidence records have been added to Supabase for these projects. All 24 are **pending reviewer verification**. No record was marked verified, no indicator rating was assigned, and no Trust Score was produced.
 
 ## Evidence register summary
 
@@ -96,8 +96,8 @@ The OpenZeppelin report is scoped to v4-core at commit d5d4957 and lists finding
 
 ## Status
 
-- 24 records added to Supabase.
-- 24 pending reviewer verification.
+- 23 records added to Supabase.
+- 23 pending reviewer verification.
 - 0 verified security records from this collection pass.
 - All ten project profiles remain drafts.
 - No public Trust Score was calculated or published.

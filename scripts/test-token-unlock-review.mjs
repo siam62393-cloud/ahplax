@@ -11,6 +11,7 @@ for(const check of ['Candidate ticker does not exactly match','token_unlock_cand
 assert.ok(js.includes("publisher||'').toLowerCase().includes('tokenomist'")||js.includes('tokenomist\\.ai'),'Tokenomist source evidence filter missing');
 assert.ok(js.includes('currentUser.id===')===false,'No accidental self-review bypass should exist');
 assert.ok(js.includes("item.imported_by===currentUser.id"),'UI must prevent importer self-review');
+assert.ok(js.includes('provider symbol mismatch') && js.includes('providerSymbol!==ticker'),'Provider token symbol must exactly match the AhplaX ticker');
 assert.ok(js.includes("fetch('../data/token-unlock-candidates.json'"),'Admin importer must load generated candidate feed');
 assert.ok(js.includes("status:'pending_review'")&&js.includes('public_eligible:false'),'Imported candidates must remain pending and non-public');
 assert.ok(migration.includes('enable row level security')&&migration.includes('private.ahplax_is_admin()')&&migration.includes('private.ahplax_is_staff()'),'RLS and role checks required');

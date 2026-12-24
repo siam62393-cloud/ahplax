@@ -37,3 +37,6 @@ jobs:
 
       - name: Run Trust Score database QA tests
         run: supabase test db supabase/tests/trust_score_qa.sql
+
+      - name: Run claim-level evidence QA tests
+        run: supabase test db supabase/tests/claim_evidence_qa.sql

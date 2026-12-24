@@ -121,6 +121,7 @@ async function loadResearchProjects() {
 }
 async function loadEvidence(projectId) {
   const list=$('evidenceList'); list.replaceChildren(safeText('p','Loading evidence…','muted'));
+  const history=$('evidenceAuditList');if(history)history.replaceChildren(safeText('p','Select a project to view its evidence history.','muted'));
   if(!projectId){list.replaceChildren(safeText('p','Select a project to view its evidence.','muted'));return;}
   const {data,error}=await supabase.from('evidence_sources').select('id,title,kind,source_url,status,checked_at,review_due_at,reviewer_note').eq('project_id',projectId).order('created_at',{ascending:false});
   if(error){list.replaceChildren(safeText('p',error.message,'message error'));return;}

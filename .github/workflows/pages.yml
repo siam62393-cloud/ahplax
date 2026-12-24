@@ -30,6 +30,8 @@ jobs:
           node --check assets/admin.js
       - name: Validate site structure
         run: node scripts/check-site.mjs
+      - name: Test reviewer invitation security contract
+        run: node scripts/test-reviewer-invite.mjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload static site

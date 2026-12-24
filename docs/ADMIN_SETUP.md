@@ -107,3 +107,10 @@ Do not publish projects or assessments until their sources and content have been
 ### Reviewer invitation rate limit
 
 The `invite-reviewer` Edge Function enforces an atomic database-backed limit of **5 invitation attempts per administrator per 15-minute window**. Requests above the limit receive HTTP `429` and a `Retry-After` header. The counter is stored in the private `reviewer_invite_rate_limits` table; only the server-side `service_role` can execute the limiter RPC. If the database limiter is unavailable, the function fails closed with HTTP `503` and does not send an invitation. Invalid email addresses are rejected before consuming a rate-limit slot.
+
+
+### Isolated reviewer invitation rate-limit test
+
+The `reviewer-invite-rate-limit-test` Edge Function is a test-only endpoint. It requires a valid administrator JWT and checks the database role server-side. It accepts a test-run UUID and derives a separate synthetic limiter identity for that administrator and run. It calls the same atomic `consume_reviewer_invite_rate_limit` RPC as the live invitation endpoint, but it never calls Supabase Auth invitation APIs and never sends email. The isolated bucket does not consume the administrator's production invitation quota.
+
+In the Admin Console, click **Run 5 + 1 rate-limit test**. The expected sequence is five HTTP 200 responses followed by HTTP 429 on request six, with a `Retry-After` header. Each run uses a fresh isolated bucket. This confirms the live Edge Function HTTP contract without sending invitations; it is not a high-volume stress test.

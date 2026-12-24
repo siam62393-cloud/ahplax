@@ -179,7 +179,7 @@ async function loadEvidence(projectId) {
     if(item.reviewer_note)card.append(safeText('p',item.reviewer_note,'muted'));
     const actions=safeText('div','','project-meta');
     const isSubmitter=item.submitted_by===currentUser.id;
-    if(item.requires_independent_review&&isSubmitter&&item.status==='pending'){
+    if(item.requires_independent_review&&isSubmitter&&(item.status==='pending'||stale)){
       actions.append(safeText('span','You submitted this record. A different reviewer must decide.','muted'));
     }else{
       if(item.status==='pending'||stale){

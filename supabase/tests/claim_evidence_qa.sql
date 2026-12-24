@@ -1,0 +1,16 @@
+begin;
+select plan(12);
+select ok(to_regclass('public.research_claims') is not null,'research_claims table exists');
+select ok(to_regclass('public.claim_evidence_passages') is not null,'claim_evidence_passages table exists');
+select ok(to_regclass('public.claim_review_decisions') is not null,'claim_review_decisions table exists');
+select ok((select relrowsecurity from pg_class where oid='public.research_claims'::regclass),'research_claims has RLS enabled');
+select ok((select relrowsecurity from pg_class where oid='public.claim_evidence_passages'::regclass),'claim passages have RLS enabled');
+select ok((select relrowsecurity from pg_class where oid='public.claim_review_decisions'::regclass),'claim decisions have RLS enabled');
+select ok(exists(select 1 from pg_trigger where tgrelid='public.research_claims'::regclass and tgname='research_claims_guard' and not tgisinternal),'claim guard trigger exists');
+select ok(exists(select 1 from pg_trigger where tgrelid='public.research_claims'::regclass and tgname='research_claims_append_decision' and not tgisinternal),'append-only decision writer trigger exists');
+select ok(exists(select 1 from pg_trigger where tgrelid='public.claim_review_decisions'::regclass and tgname='claim_review_decisions_no_update' and not tgisinternal),'claim decision mutation guard exists');
+select ok(exists(select 1 from pg_trigger where tgrelid='public.claim_evidence_passages'::regclass and tgname='claim_passages_guard' and not tgisinternal),'passage URL snapshot guard exists');
+select ok(exists(select 1 from pg_policies where schemaname='public' and tablename='research_claims' and policyname='public can read only published verified claims' and roles @> array['anon']::name[]),'anon claim policy is publication-gated');
+select ok(exists(select 1 from pg_policies where schemaname='public' and tablename='claim_evidence_passages' and policyname='public can read only current supporting passages' and roles @> array['anon']::name[]),'anon passage policy is source and freshness-gated');
+select * from finish();
+rollback;

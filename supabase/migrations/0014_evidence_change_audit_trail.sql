@@ -43,5 +43,6 @@ drop trigger if exists audit_evidence_source_changes on public.evidence_sources;
 create trigger audit_evidence_source_changes after insert or update or delete on public.evidence_sources
 for each row execute function private.ahplax_log_evidence_change();
 
-revoke insert,update,delete,truncate,references,trigger on public.audit_logs from anon,authenticated;
+revoke all on public.audit_logs from anon;
+revoke insert,update,delete,truncate,references,trigger on public.audit_logs from authenticated;
 grant select on public.audit_logs to authenticated;

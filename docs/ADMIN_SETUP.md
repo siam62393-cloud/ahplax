@@ -27,8 +27,11 @@ Open **SQL Editor** in Supabase and run these files in order:
 11. `supabase/migrations/0011_public_research_indicator_access.sql`
 12. `supabase/migrations/0012_tighten_public_risk_findings.sql`
 13. `supabase/migrations/0013_evidence_freshness_controls.sql`
+14. `supabase/migrations/0014_evidence_change_audit_trail.sql`
+15. `supabase/migrations/0015_independent_security_evidence_review.sql`
+16. `supabase/migrations/0016_harden_independent_reviewer_role_check.sql`
 
-For each file, click **New Query**, paste the complete SQL contents (not the filename/path), then click **Run**. Do not rerun 0001 or 0002 if they already succeeded. Migration 0002 enforces same-project verified evidence links. Migrations 0004–0010 add indicator-level scoring, append-only approvals, Research Lead assignments, staff-role management, database-enforced publication gates, hardened role-check helpers, and immutable assessment transitions. Migration 0009 moves SECURITY DEFINER role-check logic into a non-exposed schema; migration 0010 blocks direct publication inserts and post-review content changes; migration 0011 permits public indicator-level reads only for published assessments belonging to published projects; migration 0012 applies the same project-publication check to public risk findings; migration 0013 adds reviewer-set evidence review deadlines and database-enforced freshness checks for indicator scoring, review submission and publication. Apply each migration only once and in order. The score is calculated only when the database approves a valid publication transition. Do not seed invented project scores.
+For each file, click **New Query**, paste the complete SQL contents (not the filename/path), then click **Run**. Do not rerun 0001 or 0002 if they already succeeded. Migration 0002 enforces same-project verified evidence links. Migrations 0004–0010 add indicator-level scoring, append-only approvals, Research Lead assignments, staff-role management, database-enforced publication gates, hardened role-check helpers, and immutable assessment transitions. Migration 0009 moves SECURITY DEFINER role-check logic into a non-exposed schema; migration 0010 blocks direct publication inserts and post-review content changes; migration 0011 permits public indicator-level reads only for published assessments belonging to published projects; migration 0012 applies the same project-publication check to public risk findings; migration 0013 adds reviewer-set evidence review deadlines and database-enforced freshness checks for indicator scoring, review submission and publication; migration 0014 adds append-only evidence change history; migration 0015 flags the 23 collected security records for independent review, adds a protected decision ledger and requires a different authorized reviewer with documented scope, findings and remediation; migration 0016 hardens the reviewer-role check. Apply each migration only once and in order. The score is calculated only when the database approves a valid publication transition. Do not seed invented project scores.
 
 ## 3. Create and promote the first administrator
 
@@ -57,6 +60,8 @@ Create separate Auth users for the people who will perform research and approval
 4. Assign a different Reviewer/Admin profile as **Research Lead**.
 5. Each reviewer signs in with their own account; do not share administrator credentials.
 
+For security evidence, the submitter and independent reviewer must be different accounts. The 23 current security records were submitted by the existing administrator account, so that same administrator cannot approve or reject them. Create a separate Auth user, promote its profile to Reviewer, and have that person sign in with their own account. The reviewer must inspect the actual source, document component scope, report date where available, affected code/version, findings and remediation status, add a reviewer note, and choose a source-appropriate future review deadline before approval. This is an internal independent review control; it does not mean AhplaX has independently performed or commissioned the third-party audit itself.
+
 A Research Lead assignment does not replace the user's Reviewer/Admin access. An approval is tied to the signed-in user's ID and cannot be edited or deleted. A rejected assessment version must be revised as a new version.
 
 ## 5. Open the console
@@ -73,6 +78,9 @@ Sign in with the administrator account. The page checks `profiles.role` and perm
 - Role-based console access for reviewer and administrator accounts.
 - Project list and counts; project records are created as drafts.
 - Add evidence records and review them as verified or rejected with a reviewer note and reviewer-set next review date. Overdue evidence must be re-verified before it can support an indicator.
+- Security evidence flagged for independent review cannot be approved/rejected by its submitter; the database checks the signed-in reviewer identity and staff role.
+- Security decisions require source scope, findings summary, remediation status and reviewer note; each decision is recorded in an append-only evidence review ledger.
+- Admin Console shows the security evidence decision history alongside the existing evidence change history.
 - Create assessment drafts, add risk findings, and capture 30 indicator-level reviews.
 - Draft readiness preview requires all 30 indicators and verified evidence.
 - Admins can change existing profile roles and assign a Research Lead.

@@ -6,6 +6,8 @@ const admin = readFileSync("assets/admin.js", "utf8");
 const html = readFileSync("admin/index.html", "utf8");
 const browserConfig = readFileSync("assets/supabase-config.js", "utf8");
 const limiterMigration = readFileSync("supabase/migrations/0018_reviewer_invitation_rate_limit.sql", "utf8");
+const testEdge = readFileSync("supabase/functions/reviewer-invite-rate-limit-test/index.ts", "utf8");
+const testLimiterMigration = readFileSync("supabase/migrations/0019_isolate_reviewer_invite_test_rate_limit.sql", "utf8");
 
 const checks = [
   ["Only POST requests are accepted", /if \(req\.method !== "POST"\)[\s\S]*?405/.test(edge)],
@@ -31,6 +33,19 @@ const checks = [
   ["Browser config uses a publishable key", /sb_publishable_/.test(browserConfig)],
 ];
 
+checks.push(
+  ["Test endpoint uses its own dedicated database RPC", /rpc\\(\\s*"consume_reviewer_invite_test_rate_limit"/.test(testEdge) && !/consume_reviewer_invite_rate_limit/.test(testEdge)],
+  ["Test counters use a separate private table", /private\\.reviewer_invite_test_rate_limits/.test(testLimiterMigration) && !/reviewer_invite_rate_limits\\s*\\(/.test(testLimiterMigration)],
+  ["Test counter rows are cleaned after 24 hours", /created_at < clock_timestamp\\(\\) - interval '24 hours'/.test(testLimiterMigration)],
+  ["Unique test runs are capped at 20 per rolling day", /v_active_runs >= 20/.test(testLimiterMigration)],
+  ["Only service_role can execute the test RPC", /revoke execute on function public\\.consume_reviewer_invite_test_rate_limit\\(uuid, uuid\\) from public, anon, authenticated/i.test(testLimiterMigration) && /grant execute on function public\\.consume_reviewer_invite_test_rate_limit\\(uuid, uuid\\) to service_role/i.test(testLimiterMigration)],
+  ["Test table is inaccessible to client roles", /revoke all on table private\\.reviewer_invite_test_rate_limits from public, anon, authenticated, service_role/i.test(testLimiterMigration)],
+  ["Test endpoint requires application/json", /contentType !== "application\\/json"/.test(testEdge)],
+  ["Test endpoint enforces a 1 KB streamed body limit", /MAX_BODY_BYTES = 1024/.test(testEdge) && /total > MAX_BODY_BYTES/.test(testEdge)],
+  ["Test endpoint rejects unexpected JSON fields", /keys\\.length !== 1 \\|\\| keys\\[0\\] !== "test_run_id"/.test(testEdge)],
+  ["Test endpoint never invokes Auth invitation or email APIs", !/inviteUserByEmail|auth\\.admin\\.inviteUserByEmail|sendEmail|smtp/i.test(testEdge)],
+  ["Test endpoint explicitly reports that no email was sent", /email_sent: false/.test(testEdge)],
+);
 for (const [name, passed] of checks) {
   console.log((passed ? "PASS" : "FAIL") + " — " + name);
 }

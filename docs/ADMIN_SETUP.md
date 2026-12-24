@@ -16,8 +16,9 @@ Open **SQL Editor** in Supabase and run these files in order:
 
 1. `supabase/migrations/0001_initial_schema.sql`
 2. `supabase/migrations/0002_dimension_evidence_link.sql`
+3. `supabase/migrations/0003_draft_assessment_preview.sql`
 
-Run each complete file once, in order. Migration 0002 adds a database-enforced link from every scored dimension to verified evidence belonging to the same project. Do not seed invented project scores.
+For each file, click **New Query**, paste the complete SQL contents (not the filename/path), then click **Run**. Do not rerun 0001 or 0002 if they already succeeded. Migration 0002 enforces same-project verified evidence links. Migration 0003 adds a read-only admin function for draft readiness checks and weighted score previews; it does not save or publish a score. Do not seed invented project scores.
 
 ## 3. Create and promote the first administrator
 
@@ -52,12 +53,13 @@ Sign in with the administrator account. The page checks `profiles.role = 'admin'
 - Create project records as drafts.
 - Add evidence records and review them as verified or rejected with a reviewer note.
 - Create assessment drafts, add risk findings, and save dimension reviews backed by verified evidence.
+- After migration 0003, check readiness and preview a weighted draft score only when all six dimensions have verified evidence.
 - RLS remains the authorization boundary; the browser role check is only a user-interface gate.
 
 ## Not yet included
 
 - Admin user/role management UI.
-- Overall score calculation, assessment approval and publication controls.
+- Assessment approval and public publication controls. The current score preview is draft-only and is not saved or certified.
 - Immutable audit-log write workflow.
 - MFA enrollment flow, password reset UI, rate-limit configuration, backups, monitoring, independent security review, or formal penetration test.
 

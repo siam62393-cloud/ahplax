@@ -65,7 +65,7 @@ grant execute on function public.ahplax_is_staff() to authenticated;
 
 -- Trigger helpers are not client RPCs. Guard optional helpers because a clean
 -- Supabase local stack does not install the dashboard-only rls_auto_enable().
-do $
+do $ahplax$
 begin
   if to_regprocedure('public.ahplax_create_profile()') is not null then
     execute 'revoke all on function public.ahplax_create_profile() from public, anon, authenticated';
@@ -74,4 +74,4 @@ begin
     execute 'revoke all on function public.rls_auto_enable() from public, anon, authenticated';
   end if;
 end;
-$;
+$ahplax$;

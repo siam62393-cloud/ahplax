@@ -53,6 +53,18 @@
 <label class="wide">Limitations<textarea id="assessmentLimitations" maxlength="2000" rows="3" required placeholder="Explain gaps, uncertainty and scope."></textarea></label>
 <div class="wide"><p class="muted">This creates a draft only. No numeric score is generated. Add verified evidence and dimension rationales before any review or publication.</p><button class="primary" type="submit">Create assessment draft</button><p id="assessmentMessage" class="message" role="status"></p></div></form>
 <div id="assessmentList" class="project-list"></div></section>
+
+<section class="panel research-panel"><div class="panel-head"><div><p class="eyebrow">DIMENSION REVIEW</p><h2>Score a trust dimension</h2></div></div>
+<form id="dimensionForm" class="project-form">
+<label>Assessment<select id="dimensionAssessment" required><option value="">Select assessment</option></select></label>
+<label>Dimension<select id="dimensionKey" required><option value="transparency">Transparency · 20%</option><option value="security_evidence">Security evidence · 20%</option><option value="tokenomics">Tokenomics · 15%</option><option value="team_verification">Team verification · 15%</option><option value="development_activity">Development activity · 15%</option><option value="documentation">Documentation · 15%</option></select></label>
+<label>Evidence-linked score (0–100)<input id="dimensionScore" type="number" min="0" max="100" step="1" required></label>
+<label>Supporting verified evidence<select id="dimensionEvidence" required><option value="">Select verified evidence</option></select></label>
+<label class="wide">Reviewer rationale<textarea id="dimensionRationale" maxlength="2500" rows="3" required></textarea></label>
+<label class="wide">Evidence summary<textarea id="dimensionEvidenceSummary" maxlength="1500" rows="2" required></textarea></label>
+<div class="wide"><button class="primary" type="submit">Save dimension review</button><p id="dimensionMessage" class="message" role="status"></p></div></form>
+<div id="dimensionList" class="project-list"></div>
+<p class="muted">The weights are proposed draft weights. This tool stores dimension reviews but does not publish or certify an overall score.</p></section>
 <section class="panel research-panel"><div class="panel-head"><div><p class="eyebrow">RISK REGISTER</p><h2>Add risk finding</h2></div></div>
 <form id="riskForm" class="project-form">
 <label>Assessment<select id="riskAssessment" required><option value="">Select assessment</option></select></label>

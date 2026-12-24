@@ -55,11 +55,14 @@ Do not send passwords, recovery codes, API keys, or private credentials in chat 
 
 Create separate Auth users for the people who will perform research and approvals. The preparer, Independent Reviewer, and Research Lead must be three different people for each assessment.
 
-1. Create each user's account in Supabase **Authentication → Users**.
-2. Sign in as the administrator and open **Manage reviewers & Research Leads** in the Admin Console.
-3. Select the new user's profile and set the role to **Reviewer**.
-4. Assign a different Reviewer/Admin profile as **Research Lead**.
-5. Each reviewer signs in with their own account; do not share administrator credentials.
+1. Sign in as an AhplaX administrator and open **Manage reviewers & Research Leads** in the Admin Console.
+2. In **Invite an independent reviewer**, enter the reviewer's email address and optional display name, then send the invitation.
+3. The server-side `invite-reviewer` Edge Function verifies the signed-in user's database role is `admin`, sends a Supabase Auth invitation, and assigns the new profile the `reviewer` role. It never accepts or sets a password.
+4. The invitee opens the email invitation, completes their own account setup, and signs in at the Admin Console.
+5. Confirm the new profile appears with the `reviewer` role. Assign a different Reviewer/Admin profile as **Research Lead** when required.
+6. Each reviewer uses their own account; never share administrator credentials.
+
+The invitation function requires Supabase's standard server-side Edge Function environment variables, including `SUPABASE_SERVICE_ROLE_KEY`. That secret stays inside the Edge Function and must never be copied into GitHub Pages, browser JavaScript, or chat. Configure Supabase Auth email delivery and ensure the Admin Console URL is included in allowed redirect URLs.
 
 For security evidence, the submitter and independent reviewer must be different accounts. The 23 current security records were submitted by the existing administrator account, so that same administrator cannot approve or reject them. Create a separate Auth user, promote its profile to Reviewer, and have that person sign in with their own account. The reviewer must inspect the actual source, document component scope, report date where available, affected code/version, findings and remediation status, add a reviewer note, and choose a source-appropriate future review deadline before approval. This is an internal independent review control; it does not mean AhplaX has independently performed or commissioned the third-party audit itself.
 
@@ -84,6 +87,7 @@ Sign in with the administrator account. The page checks `profiles.role` and perm
 - Admin Console shows the security evidence decision history alongside the existing evidence change history.
 - Create assessment drafts, add risk findings, and capture 30 indicator-level reviews.
 - Draft readiness preview requires all 30 indicators and verified evidence.
+- Admins can invite new Reviewer accounts through a server-side Supabase Auth invitation function; invitees set their own passwords.
 - Admins can change existing profile roles and assign a Research Lead.
 - Submit completed assessments for review; independent reviewers and assigned Research Leads can approve or reject with comments.
 - Admins can request publication; database triggers enforce distinct identities, complete evidence, approval eligibility, project publication and critical-risk checks.

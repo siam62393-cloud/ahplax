@@ -98,3 +98,31 @@ button:disabled{cursor:not-allowed}
 .asset-actions button{background:#292522;border:1px solid #514033;border-radius:6px;color:#e6d3bd;padding:5px 7px;font-size:9px}
 .top-crypto .coin-row{min-height:40px}
 @media(max-width:700px){.tokenomics-summary{grid-template-columns:1fr}.token-source-card{min-height:0}.token-source-top{align-items:flex-start}.source-status{margin-left:0}.token-table-panel{padding:10px}.token-table{min-width:620px}.asset-actions{grid-column:2/4}.top-crypto .coin-row{min-height:38px}}
+
+
+/* Evidence-reviewed token unlock calendar */
+.unlock-calendar-panel{margin-bottom:14px}
+.unlock-intro{color:#b9b1a9;font-size:12px;line-height:1.6;margin:0 0 14px}
+.unlock-calendar-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0 14px}
+.unlock-calendar-toolbar strong{min-width:150px;text-align:center;color:#e6d3bd}
+.unlock-calendar-toolbar button{background:#292522;border:1px solid #514033;color:#fff;border-radius:7px;padding:8px 12px}
+.unlock-calendar-toolbar label{margin-left:auto;color:#b9b1a9;font-size:11px}
+.unlock-calendar-toolbar select{background:#111;border:1px solid #514033;color:#fff;border-radius:7px;padding:8px}
+.unlock-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-bottom:18px}
+.unlock-weekday{text-align:center;color:#a99b8e;font-size:10px;padding:7px 0}
+.unlock-day{min-height:58px;border:1px solid #352d26;background:#141210;border-radius:7px;padding:7px;color:#ddd;font-size:12px}
+.unlock-day.is-empty{background:transparent;border-color:transparent}
+.unlock-day.has-events{border-color:#c47a45;background:#302116;box-shadow:inset 0 0 0 1px #c47a4533}
+.unlock-day-count{display:block;color:#e6a575;font-size:9px;margin-top:5px}
+.unlock-event-list{border-top:1px solid #514033;padding-top:14px}
+.unlock-event-list .panel-heading h3{font:700 13px Manrope;margin:0}
+.unlock-event-card{display:grid;grid-template-columns:115px minmax(0,1fr);gap:14px;padding:13px 0;border-bottom:1px solid #302923}
+.unlock-event-date{font:700 12px Manrope;color:#e6a575}
+.unlock-event-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.unlock-event-main>p{margin:6px 0;color:#e6d3bd;font-size:11px}
+.unlock-event-main>small{color:#a99b8e;font-size:10px}
+.unlock-amount{font-size:12px;color:#fff;white-space:nowrap}
+.unlock-event-meta{display:flex;gap:12px;align-items:center;margin-top:8px}
+.unlock-verified{font-size:9px;color:#9ed8ad;border:1px solid #355b3c;border-radius:20px;padding:4px 7px}
+.unlock-source{font-size:10px;color:#e6a575;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:700px){.unlock-calendar-toolbar{gap:7px}.unlock-calendar-toolbar label{margin-left:0}.unlock-day{min-height:47px;padding:5px 3px;font-size:11px}.unlock-day-count{font-size:8px}.unlock-event-card{grid-template-columns:1fr;gap:5px}.unlock-event-top{flex-direction:column;gap:4px}.unlock-event-meta{flex-wrap:wrap}}

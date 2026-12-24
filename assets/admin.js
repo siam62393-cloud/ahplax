@@ -85,6 +85,55 @@ async function loadEvidenceFreshness() {
 }
 $('refreshFreshness').addEventListener('click', loadEvidenceFreshness);
 
+const TOP20_OWNERSHIP_SOURCE_IDS=[
+ '8b1322bd-d6a7-4bc2-91b4-af14a820da6d','7c96de7f-442f-4d48-8255-9b2c7f841d43',
+ 'ccd15af3-7975-4ca8-a1ff-3a546fd2d5d0','a5848b59-71a9-4384-8bc9-b5e26b0c53ae',
+ '38ae7e3a-fe76-4a12-9825-2559c7b3fda7','5736db22-1acb-4ed0-8479-e5bacb2112dd',
+ '4c0a0d47-2693-4892-ad92-2686336995b1','835bb469-95b9-4c0c-8c84-f3c260b314c8',
+ 'ac007c77-913b-4c8c-a344-27935c314b72','5ecf37c6-5ecd-424b-be38-91d23723dc2d',
+ '5b97ffc6-e1d3-46c0-9061-8b6db2285097','853b52d5-0f4b-43d7-b4e5-55fd01ef2452',
+ '0b83828d-9f44-464d-b4cb-461b5339c3ac','0dccc3fe-4616-40d8-95ec-9b5444df7b50',
+ '2981a925-0422-45ef-a617-ff9caee0d9d1','75d094b5-c55e-4bbd-a122-71e1cf3562de',
+ '4775b345-d2ab-4ea7-9984-41f30c994f67','72ae192c-2a6a-4b1b-a090-ff420db491b5',
+ 'a2ac68a5-f793-44f1-9b8b-8adb2682611a','c7c6269f-df9f-48e9-b078-6b01c1ae19fc'
+];
+async function loadTop20Ownership(){
+ const list=$('top20OwnershipList'),summary=$('top20OwnershipSummary');
+ if(!list||!summary)return;
+ list.replaceChildren(safeText('p','Loading Top 20 ownership details…','muted'));
+ const {data:src,error}=await supabase.from('evidence_sources')
+  .select('id,project_id,title,source_url,publisher,status,ownership_confidence,ownership_verification_basis,ownership_limitations,ownership_checked_at')
+  .in('id',TOP20_OWNERSHIP_SOURCE_IDS);
+ if(error){list.replaceChildren(safeText('p','Could not load ownership details: '+error.message,'message error'));message('top20OwnershipMessage','Ownership data unavailable.',true);return;}
+ const projectIds=[...new Set((src||[]).map(x=>x.project_id))];
+ const {data:projects,error:projectError}=await supabase.from('projects').select('id,ticker,name').in('id',projectIds);
+ if(projectError){list.replaceChildren(safeText('p','Could not load project labels: '+projectError.message,'message error'));message('top20OwnershipMessage','Project labels unavailable.',true);return;}
+ const projectById=new Map((projects||[]).map(p=>[p.id,p]));
+ const rows=(src||[]).map(x=>({...x,project:projectById.get(x.project_id)}))
+  .sort((a,b)=>(a.project?.ticker||'').localeCompare(b.project?.ticker||''));
+ const counts={high:0,medium:0,low:0,verified:0};
+ rows.forEach(x=>{if(Object.hasOwn(counts,x.ownership_confidence))counts[x.ownership_confidence]++;if(x.status==='verified')counts.verified++;});
+ summary.replaceChildren();
+ [['High confidence',counts.high],['Medium confidence',counts.medium],['Low confidence',counts.low],['Evidence verified',counts.verified]].forEach(([label,value])=>{
+  const card=safeText('article','');card.append(safeText('span',label),safeText('b',String(value)));summary.append(card);
+ });
+ list.replaceChildren();
+ if(!rows.length){list.append(safeText('p','No matching Top 20 evidence sources found.','muted'));}
+ rows.forEach(item=>{
+  const card=safeText('article','','project-item');
+  const ticker=item.project?.ticker||'Unknown project';
+  card.append(safeText('strong',ticker+' · '+item.title));
+  card.append(safeText('div',(item.publisher||'Publisher not recorded')+' · Ownership confidence: '+(item.ownership_confidence||'Not assessed')+' · Evidence status: '+item.status,'project-meta'));
+  card.append(safeText('p','Verification basis: '+(item.ownership_verification_basis||'Not recorded.'),'muted'));
+  card.append(safeText('p','Limitations: '+(item.ownership_limitations||'Not recorded.'),'muted'));
+  if(item.ownership_checked_at)card.append(safeText('small','Ownership research checked '+new Date(item.ownership_checked_at).toLocaleDateString(),'muted'));
+  const link=document.createElement('a');link.href=item.source_url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open evidence source';card.append(link);
+  list.append(card);
+ });
+ message('top20OwnershipMessage','Loaded '+rows.length+' of 20 selected Top 20 evidence sources. Ownership confidence is informational only; evidence status remains independently reviewed.');
+}
+$('refreshTop20Ownership').addEventListener('click',loadTop20Ownership);
+
 async function loadProjects() {
   $('projectsList').replaceChildren(safeText('p','Loading projects…','muted'));
   const { data, error } = await supabase.from('projects').select('id,name,slug,ticker,status,updated_at').order('updated_at',{ascending:false}).limit(100);
@@ -93,6 +142,7 @@ async function loadProjects() {
   $('draftCount').textContent = data.filter(p=>p.status==='draft').length;
   $('publishedCount').textContent = data.filter(p=>p.status==='published').length;
   await loadEvidenceFreshness();
+  await loadTop20Ownership();
   const list=$('projectsList'); list.replaceChildren();
   if (!data.length) list.append(safeText('p','No projects yet. Add the first reviewed project record.','muted'));
   for (const project of data) {

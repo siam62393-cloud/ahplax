@@ -28,8 +28,33 @@ function renderSaved(){
 }
 function renderCoins(coins){
  const homeRows=[...document.querySelectorAll('.top-crypto .coin-row')];
- coins.slice(0,5).forEach((coin,i)=>{const row=homeRows[i];if(!row)return;const name=row.querySelector('strong');name.textContent='';name.append(document.createTextNode(coin.name+' '));const ticker=document.createElement('small');ticker.textContent=coin.symbol.toUpperCase();name.append(ticker);const value=row.querySelector('.coin-value');value.textContent=money(coin.current_price);value.title='24h change: '+pct(coin.price_change_percentage_24h);value.style.color=color(coin.price_change_percentage_24h||0)});
+ coins.slice(0,10).forEach((coin,i)=>{const row=homeRows[i];if(!row)return;const name=row.querySelector('strong');name.textContent='';name.append(document.createTextNode(coin.name+' '));const ticker=document.createElement('small');ticker.textContent=coin.symbol.toUpperCase();name.append(ticker);const value=row.querySelector('.coin-value');value.textContent=money(coin.current_price);value.title='24h change: '+pct(coin.price_change_percentage_24h);value.style.color=color(coin.price_change_percentage_24h||0)});
  drawExplorer();
+ renderTokenSupply();
+}
+function formatSupply(n){
+ if(n==null||!Number.isFinite(Number(n)))return '—';
+ return new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:3}).format(Number(n));
+}
+function renderTokenSupply(){
+ const body=document.getElementById('tokenSupplyList');
+ const status=document.getElementById('supplyStatus');
+ if(!body)return;
+ body.replaceChildren();
+ if(!allCoins.length){body.textContent='Supply data unavailable.';if(status)status.textContent='Feed unavailable';return}
+ allCoins.slice(0,20).forEach(coin=>{
+  const tr=document.createElement('tr');
+  const asset=document.createElement('td');asset.className='token-asset';
+  const img=document.createElement('img');img.src=coin.image;img.alt='';img.width=22;img.height=22;img.loading='lazy';
+  const label=document.createElement('span');label.textContent=coin.name+' ('+coin.symbol.toUpperCase()+')';
+  asset.append(img,label);
+  const circulating=document.createElement('td');circulating.textContent=formatSupply(coin.circulating_supply);
+  const total=document.createElement('td');total.textContent=formatSupply(coin.total_supply);
+  const max=document.createElement('td');max.textContent=formatSupply(coin.max_supply);
+  const fdv=document.createElement('td');fdv.textContent=compact(coin.fully_diluted_valuation);
+  tr.append(asset,circulating,total,max,fdv);body.append(tr);
+ });
+ if(status)status.textContent='CoinGecko · '+allCoins.slice(0,20).length+' assets · refreshed '+new Date(lastLoaded).toLocaleTimeString();
 }
 function drawExplorer(){
  const area=document.getElementById('projectLiveList');

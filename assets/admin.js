@@ -57,6 +57,33 @@ $('loginForm').addEventListener('submit', async e => {
 async function signOut() { if (supabase) await supabase.auth.signOut(); show(login); }
 $('signout').addEventListener('click', signOut); $('deniedSignout').addEventListener('click', signOut);
 
+async function loadEvidenceFreshness() {
+  const status = $('freshnessMessage');
+  if (status) status.textContent = 'Refreshing evidence status…';
+  const now = new Date();
+  const soon = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+  const nowIso = now.toISOString();
+  const soonIso = soon.toISOString();
+  const [pending, dueSoon, staleMissing, staleExpired, current] = await Promise.all([
+    supabase.from('evidence_sources').select('id',{count:'exact',head:true}).eq('status','pending'),
+    supabase.from('evidence_sources').select('id',{count:'exact',head:true}).eq('status','verified').gt('review_due_at',nowIso).lte('review_due_at',soonIso),
+    supabase.from('evidence_sources').select('id',{count:'exact',head:true}).eq('status','verified').is('review_due_at',null),
+    supabase.from('evidence_sources').select('id',{count:'exact',head:true}).eq('status','verified').lte('review_due_at',nowIso),
+    supabase.from('evidence_sources').select('id',{count:'exact',head:true}).eq('status','verified').gt('review_due_at',soonIso)
+  ]);
+  const failed = [pending,dueSoon,staleMissing,staleExpired,current].find(x=>x.error);
+  if (failed) {
+    if (status) { status.textContent = 'Could not load freshness counts: ' + failed.error.message; status.classList.add('error'); }
+    return;
+  }
+  $('freshPending').textContent = pending.count ?? 0;
+  $('freshDueSoon').textContent = dueSoon.count ?? 0;
+  $('freshStale').textContent = (staleMissing.count ?? 0) + (staleExpired.count ?? 0);
+  $('freshCurrent').textContent = current.count ?? 0;
+  if (status) { status.textContent = 'Updated ' + now.toLocaleString() + ' · Review deadlines are reviewer-set.'; status.classList.remove('error'); }
+}
+$('refreshFreshness').addEventListener('click', loadEvidenceFreshness);
+
 async function loadProjects() {
   $('projectsList').replaceChildren(safeText('p','Loading projects…','muted'));
   const { data, error } = await supabase.from('projects').select('id,name,slug,ticker,status,updated_at').order('updated_at',{ascending:false}).limit(100);
@@ -64,6 +91,7 @@ async function loadProjects() {
   $('projectCount').textContent = data.length;
   $('draftCount').textContent = data.filter(p=>p.status==='draft').length;
   $('publishedCount').textContent = data.filter(p=>p.status==='published').length;
+  await loadEvidenceFreshness();
   const list=$('projectsList'); list.replaceChildren();
   if (!data.length) list.append(safeText('p','No projects yet. Add the first reviewed project record.','muted'));
   for (const project of data) {

@@ -1,0 +1,48 @@
+name: Tokenomist licensed unlock sync
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tokenomist-licensed-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check licence gate
+        env:
+          TOKENOMIST_PUBLIC_REDISTRIBUTION_APPROVED: ${{ vars.TOKENOMIST_PUBLIC_REDISTRIBUTION_APPROVED }}
+        run: |
+          if [ "$TOKENOMIST_PUBLIC_REDISTRIBUTION_APPROVED" != "true" ]; then
+            echo "Skipped: written commercial redistribution/product-display permission has not been confirmed."
+            exit 0
+          fi
+      - name: Fetch and validate licensed Tokenomist data
+        env:
+          TOKENOMIST_API_KEY: ${{ secrets.TOKENOMIST_API_KEY }}
+          TOKENOMIST_PUBLIC_REDISTRIBUTION_APPROVED: ${{ vars.TOKENOMIST_PUBLIC_REDISTRIBUTION_APPROVED }}
+        run: node scripts/sync-tokenomist.mjs
+      - name: Commit candidate records for independent review
+        run: |
+          if git diff --quiet -- data/token-unlock-candidates.json; then
+            echo "No candidate data changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/token-unlock-candidates.json
+          git commit -m "chore: refresh licensed Tokenomist unlock candidates"
+          git push

@@ -9,14 +9,14 @@
 - Browser-local watchlist: users can save and remove assets on the current device.
 - Market-data comparison for up to four selected assets.
 - Trust methodology and research disclosure pages.
+- Admin Console: draft projects, pending evidence submission and review, assessment drafts, risk findings, and evidence-linked dimension reviews.
+- Draft-only Trust Score readiness check and weighted preview (requires migrations 0001–0003); preview is not saved, certified or published.
 
 ## Not yet implemented
 - Account-based watchlist sync and alerts.
 - Project profiles backed by independently reviewed research.
 - Live Trust Intelligence scores and risk ratings.
-- Admin Console: project creation, evidence submission and pending/verified/rejected evidence review.
-- Admin Console: assessment draft creation, risk-finding entry, and draft dimension reviews (each dimension is required to link verified evidence from the same project after migration 0002 is applied).
-- Draft-only Trust Score readiness and weighted preview are available after migration 0003; preview is not saved, certified or published. Assessment approval and public publishing remain unavailable.
+- Assessment approval and public publishing remain unavailable.
 - Independent security testing, MFA enrollment flow, monitoring, backups, and production hardening.
 - PDF report generation, developer API and academy course delivery.
 

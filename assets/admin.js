@@ -1023,7 +1023,8 @@ async function importTokenUnlockCandidateFeed(){
    if(providerSymbol!==ticker){skipped.push(ticker+': provider symbol mismatch ('+providerSymbol+')');continue;}
    const tokenId=String(event.tokenomist_token_id||'');
    const amountText=String(event.token_amount??'').trim();
-   const [amountWhole,amountFraction='']=amountText.split('.');\n   if(!/^\d+(?:\.\d+)?$/.test(amountText)||amountWhole.length>30||amountFraction.length>30||!/[1-9]/.test(amountText)){skipped.push(ticker+': invalid or imprecise token amount');continue;}
+   const [amountWhole,amountFraction='']=amountText.split('.');
+   if(!/^\d+(?:\.\d+)?$/.test(amountText)||amountWhole.length>30||amountFraction.length>30||!/[1-9]/.test(amountText)){skipped.push(ticker+': invalid or imprecise token amount');continue;}
    const sourceUrl=tokenUnlockSafeUrl('https://api.tokenomist.ai/v4/unlock/events?tokenId='+encodeURIComponent(tokenId));
    if(!tokenId||!sourceUrl||!Number.isFinite(Date.parse(event.unlock_date))||!amountText){skipped.push(ticker+': invalid event fields');continue;}
    rows.push({

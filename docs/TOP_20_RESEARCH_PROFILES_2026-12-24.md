@@ -7,7 +7,7 @@
 ## Review status
 
 - Research profiles: 20 (all Draft)
-- Evidence records attached: 55
+- Evidence records attached: 59
 - Evidence status: all Pending
 - Independently verified evidence: 0
 - Published profiles / Trust Scores: 0
@@ -116,7 +116,7 @@ Market-rank snapshot #18. CATEGORY: Crypto-collateralized synthetic dollar, not 
 - **Category / network:** Ethereum
 - **Status:** draft
 
-Market-rank snapshot #2. CATEGORY: General-purpose smart-contract Layer-1. OVERVIEW: Ethereum is a public programmable blockchain supporting smart contracts and decentralized applications. ARCHITECTURE: Execution clients process EVM transactions; proof-of-stake consensus uses validators that stake ETH and attest to blocks. Scaling is supported by rollups and other layer-2 systems with distinct trust assumptions. TOKEN ROLE & ECONOMICS: ETH pays execution/data fees and is used for staking; EIP-1559 burns a portion of base fees while issuance funds validator rewards. GOVERNANCE: Protocol upgrades are coordinated through public research, EIPs, client teams, validators and community processes rather than a single on-chain voting body. SECURITY EVIDENCE: Official consensus and smart-contract documentation describe protocol mechanisms; application audits must be assessed per deployment. RISKS: Client/staking concentration, MEV, smart-contract exploits, bridge/rollup risks, governance coordination and validator economics. EVIDENCE GAPS: Current client diversity, validator concentration, upgrade-key arrangements of L2s and incident history require independent review. STATUS: Draft; no Trust Score.
+Market-rank snapshot #2. CATEGORY: General-purpose smart-contract Layer-1. OVERVIEW: Ethereum is a public programmable blockchain supporting smart contracts and decentralized applications. ARCHITECTURE: Execution clients process EVM transactions; proof-of-stake consensus uses validators that stake ETH and attest to blocks. Scaling is supported by rollups and other layer-2 systems with distinct trust assumptions. TOKEN ROLE & ECONOMICS: ETH pays execution/data fees and is used for staking; EIP-1599 burns a portion of base fees while issuance funds validator rewards. GOVERNANCE: Protocol upgrades are coordinated through public research, EIPs, client teams, validators and community processes rather than a single on-chain voting body. SECURITY EVIDENCE: Official consensus and smart-contract documentation describe protocol mechanisms; application audits must be assessed per deployment. RISKS: Client/staking concentration, MEV, smart-contract exploits, bridge/rollup risks, governance coordination and validator economics. EVIDENCE GAPS: Current client diversity, validator concentration, upgrade-key arrangements of L2s and incident history require independent review. STATUS: Draft; no Trust Score.
 
 ### Attached official evidence sources
 

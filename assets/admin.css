@@ -21,3 +21,13 @@
 .claim-passage-form{border-top:1px solid #49392c;margin-top:1.25rem;padding-top:1rem}.claim-passage{border-left:2px solid #8f603e;padding:10px;margin:10px 0;background:#171411;border-radius:0 8px 8px 0}.claim-passage blockquote{margin:9px 0;padding:8px 10px;background:#100f0e;border-radius:6px;color:#e6d3bd;font-size:13px;line-height:1.55}.claim-passage small{display:block;margin-top:5px}.claim-statement{line-height:1.6;color:#f2eee9}.claim-passage a{display:inline-block;margin-top:8px}
 
 .bulk-claim-import{border:1px solid #76502f;background:#171411;border-radius:10px;padding:14px;margin:14px 0 22px}.bulk-claim-import textarea{font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;min-height:280px;resize:vertical}.bulk-claim-import .panel-head{align-items:flex-start}.bulk-claim-import .fine{margin:8px 0 0}.bulk-claim-import .workflow-actions{margin-bottom:4px}@media(max-width:640px){.bulk-claim-import .panel-head{display:grid}.bulk-claim-import .panel-head button{width:100%}}
+
+
+#tokenUnlockReviewPanel .candidate-card{border:1px solid #49392c;background:#171411;border-radius:10px;padding:15px;display:grid;gap:10px}
+#tokenUnlockReviewPanel .candidate-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#tokenUnlockReviewPanel .candidate-checks{display:flex;gap:14px;flex-wrap:wrap}
+#tokenUnlockReviewPanel .candidate-checks label{display:flex;align-items:center;gap:7px}
+#tokenUnlockReviewPanel .candidate-checks input{width:auto}
+#tokenUnlockReviewPanel .candidate-warning{color:#e6b27e}
+#tokenUnlockReviewPanel .candidate-approved{color:#9bd3a8}
+@media(max-width:640px){#tokenUnlockReviewPanel .candidate-grid{grid-template-columns:1fr}#tokenUnlockReviewPanel .panel-head{align-items:flex-start;flex-direction:column}}

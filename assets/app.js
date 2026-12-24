@@ -147,8 +147,14 @@ async function loadUnlockCalendar(){
   const payload=await response.json();if(!payload||payload.schema_version!=='1.0'||!Array.isArray(payload.events))throw new Error('Invalid calendar data schema');
   const raw=payload.events,seen=new Set();verifiedUnlockEvents=raw.filter(e=>{if(!unlockRecordIsEligible(e)||seen.has(e.event_id))return false;seen.add(e.event_id);return true});
   const excluded=raw.length-verifiedUnlockEvents.length;
-  status.textContent=verifiedUnlockEvents.length+' verified · '+excluded+' excluded';
-  const heading=document.getElementById('unlockCalendarHeadingNote');if(heading)heading.textContent=raw.length+' records received; only current, independently reviewed events are displayed.';
+  const heading=document.getElementById('unlockCalendarHeadingNote');
+  if(raw.length===0&&payload.integration_status==='awaiting_commercial_redistribution_license'){
+   status.textContent='Awaiting licensed Tokenomist feed';
+   if(heading)heading.textContent='Tokenomist API integration is prepared, but public display requires an explicit commercial redistribution licence. No events are fabricated.';
+  }else{
+   status.textContent=verifiedUnlockEvents.length+' verified · '+excluded+' excluded';
+   if(heading)heading.textContent=raw.length+' records received; only current, independently reviewed events are displayed.';
+  }
   renderUnlockCalendar();
  }catch(err){
   verifiedUnlockEvents=[];status.textContent='Data unavailable';

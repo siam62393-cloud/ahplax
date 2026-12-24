@@ -14,6 +14,7 @@
 - Database-enforced assessment workflow: draft → in_review → published; three distinct people are required (preparer, independent reviewer, Research Lead).
 - Database publication gate checks all 30 rated indicators, verified same-project evidence, reviewer-set freshness deadlines, active approval eligibility, published project status and unresolved critical risks. The database calculates the final score on publication.
 - Evidence freshness controls: reviewer-set review_due_at, stale evidence warnings and re-verification in Admin Console; database blocks stale evidence from indicator review, submission and publication. Public Research Library hides published scores when linked evidence is overdue or freshness cannot be confirmed.
+- Evidence change history: database trigger writes append-only audit events for evidence submission, metadata/status changes and deletion, including reviewer, verification timestamp, review deadline and notes. Only administrators can read the history; browser roles cannot insert, update or delete audit records.
 - Approval records are append-only; a rejected assessment version cannot be published and requires a new version.
 - Assessment insertions are forced to start as drafts; assessment content is locked after submission and published records cannot be edited (only withdrawn).
 

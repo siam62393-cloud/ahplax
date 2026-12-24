@@ -308,7 +308,7 @@ async function loadClaims(projectId){
      const fields={status:decision,reviewed_by:currentUser.id,reviewer_decision_note:rationale.trim(),review_due_at:null};
      if(decision==='verified'){
       const due=window.prompt('Next review due date (YYYY-MM-DD):');if(due===null)return;
-      if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(due)){window.alert('Use YYYY-MM-DD.');return;}
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(due)){window.alert('Use YYYY-MM-DD.');return;}
       const dt=new Date(due+'T23:59:59');if(Number.isNaN(dt.getTime())||dt<=new Date()){window.alert('A valid future date is required.');return;}
       fields.review_due_at=dt.toISOString();
      }

@@ -28,6 +28,15 @@
  <div id="top20OwnershipList" class="project-list"><p class="muted">Loading Top 20 ownership details…</p></div>
  <p id="top20OwnershipMessage" class="message" role="status"></p>
 </section>
+<section class="panel research-panel" id="tokenUnlockReviewPanel">
+ <div class="panel-head"><div><p class="eyebrow">TOKENOMIST · INTERNAL REVIEW QUEUE</p><h2>Token Unlock Candidate Review</h2></div><div class="workflow-actions"><button id="refreshTokenUnlockCandidates" class="secondary" type="button">Refresh queue</button><button id="importTokenUnlockCandidates" class="primary" type="button">Load candidate feed</button></div></div>
+ <p class="muted">Candidates are matched to AhplaX projects by exact ticker. Approval requires independent reviewer confirmation, a current verified Tokenomist source record for the same project, event-detail checks and a review deadline. Internal approval never publishes an event to the public calendar.</p>
+ <div class="freshness-stats" id="tokenUnlockCandidateSummary"><article><span>Pending review</span><b>—</b></article><article><span>Approved internally</span><b>—</b></article><article><span>Rejected</span><b>—</b></article><article><span>Unmatched feed rows</span><b>—</b></article></div>
+ <p id="tokenUnlockCandidateMessage" class="message" role="status">Loading candidate review queue…</p>
+ <div id="tokenUnlockCandidateList" class="project-list"><p class="muted">Candidate records will appear here after a licensed sync feed is available.</p></div>
+ <p class="fine">Governance: the importer cannot review their own candidates. Candidate provider facts are immutable, review decisions are append-only, and public_eligible is permanently false in this workflow. Rejected candidates cannot be reopened; a new provider snapshot is required.</p>
+</section>
+
 <div class="workspace">
 <section class="panel"><div class="panel-head"><div><p class="eyebrow">PROJECT DIRECTORY</p><h2>Add a project</h2></div></div>
 <form id="projectForm" class="project-form">

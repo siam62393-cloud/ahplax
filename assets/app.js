@@ -149,8 +149,8 @@ async function loadUnlockCalendar(){
   const excluded=raw.length-verifiedUnlockEvents.length;
   const heading=document.getElementById('unlockCalendarHeadingNote');
   if(raw.length===0&&payload.integration_status==='awaiting_commercial_redistribution_license'){
-   status.textContent='Awaiting licensed Tokenomist feed';
-   if(heading)heading.textContent='Tokenomist API integration is prepared, but public display requires an explicit commercial redistribution licence. No events are fabricated.';
+   status.textContent='Awaiting licence';
+   if(heading)heading.textContent='Calendar integration is prepared. Tokenomist events will appear after commercial redistribution licensing, secure API setup and independent review. No unverified events are shown.';
   }else{
    status.textContent=verifiedUnlockEvents.length+' verified · '+excluded+' excluded';
    if(heading)heading.textContent=raw.length+' records received; only current, independently reviewed events are displayed.';

@@ -62,7 +62,10 @@ Deno.serve(async (req: Request) => {
 
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   const name = typeof body.name === "string" ? body.name.trim().slice(0, 80) : "";
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  const emailParts = email.split("@");
+  const domainParts = emailParts[1]?.split(".") ?? [];
+  const hasWhitespace = [...email].some((character) => character.trim() === "");
+  if (email.length > 254 || emailParts.length !== 2 || !emailParts[0] || domainParts.length < 2 || domainParts.some((part) => !part) || hasWhitespace) {
     return json({ error: "Enter a valid reviewer email address." }, 400);
   }
 

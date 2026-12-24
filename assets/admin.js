@@ -116,7 +116,7 @@ async function loadEvidence(projectId) {
 }
 $('evidenceProject').addEventListener('change',e=>loadEvidence(e.target.value));
 $('evidenceForm').addEventListener('submit',async e=>{e.preventDefault();message('evidenceMessage','Saving pending evidence…');const payload={project_id:$('evidenceProject').value,kind:$('evidenceKind').value,title:$('evidenceTitle').value.trim(),source_url:$('evidenceUrl').value.trim(),publisher:$('evidencePublisher').value.trim()||null,published_at:$('evidencePublished').value||null,reviewer_note:$('evidenceNote').value.trim()||null,status:'pending',submitted_by:currentUser.id};const {error}=await supabase.from('evidence_sources').insert(payload);if(error){message('evidenceMessage',error.message,true);return;}e.target.reset();message('evidenceMessage','Saved as pending. It is not publicly visible.');await loadEvidence(payload.project_id);});
-async function loadAssessments(){const {data,error}=await supabase.from('assessments').select('id,project_id,version,status,methodology_version,created_at,projects(name)').order('created_at',{ascending:false});const list=$('assessmentList');list.replaceChildren();if(error){list.append(safeText('p',error.message,'message error'));return;}if(!data?.length){list.append(safeText('p','No assessments yet.','muted'));return;}const sel=$('riskAssessment');sel.replaceChildren(new Option('Select assessment',''));const dsel=$('dimensionAssessment');dsel.replaceChildren(new Option('Select assessment',''));data.forEach(a=>{dsel.add(new Option((a.projects?.name||'Project')+' · v'+a.version+' · '+a.status,a.id));const name=a.projects?.name||'Project';const label=name+' · v'+a.version+' · '+a.status;sel.add(new Option(label,a.id));const card=safeText('article','','project-item');card.append(safeText('strong',label));card.append(safeText('div','Methodology: '+a.methodology_version,'project-meta'));list.append(card);});}
+async function loadAssessments(){const {data,error}=await supabase.from('assessments').select('id,project_id,version,status,methodology_version,created_at,projects(name)').order('created_at',{ascending:false});const list=$('assessmentList');list.replaceChildren();if(error){list.append(safeText('p',error.message,'message error'));return;}if(!data?.length){list.append(safeText('p','No assessments yet.','muted'));return;}const sel=$('riskAssessment');sel.replaceChildren(new Option('Select assessment',''));const dsel=$('dimensionAssessment');dsel.replaceChildren(new Option('Select assessment',''));const isel=$('indicatorAssessment');isel.replaceChildren(new Option('Select assessment',''));data.forEach(a=>{dsel.add(new Option((a.projects?.name||'Project')+' · v'+a.version+' · '+a.status,a.id));isel.add(new Option((a.projects?.name||'Project')+' · v'+a.version+' · '+a.status,a.id));const name=a.projects?.name||'Project';const label=name+' · v'+a.version+' · '+a.status;sel.add(new Option(label,a.id));const card=safeText('article','','project-item');card.append(safeText('strong',label));card.append(safeText('div','Methodology: '+a.methodology_version,'project-meta'));list.append(card);});}
 $('assessmentForm').addEventListener('submit',async e=>{e.preventDefault();message('assessmentMessage','Creating draft…');const projectId=$('assessmentProject').value;const {data:prior,error:priorError}=await supabase.from('assessments').select('version').eq('project_id',projectId).order('version',{ascending:false}).limit(1);if(priorError){message('assessmentMessage',priorError.message,true);return;}const payload={project_id:projectId,version:(prior?.[0]?.version||0)+1,status:'draft',methodology_version:$('methodologyVersion').value.trim(),summary:$('assessmentSummary').value.trim(),limitations:$('assessmentLimitations').value.trim(),prepared_by:currentUser.id,overall_score:null,evidence_coverage:null,confidence_label:null};const {error}=await supabase.from('assessments').insert(payload);if(error){message('assessmentMessage',error.message,true);return;}e.target.reset();$('methodologyVersion').value='Draft v0.1';message('assessmentMessage','Assessment draft created. No score was generated.');await loadAssessments();});
 async function loadRiskEvidence(assessmentId){const sel=$('riskEvidence');sel.replaceChildren(new Option('No linked evidence',''));if(!assessmentId)return;const {data:a}=await supabase.from('assessments').select('project_id').eq('id',assessmentId).maybeSingle();if(!a)return;const {data}=await supabase.from('evidence_sources').select('id,title,status').eq('project_id',a.project_id);(data||[]).forEach(x=>sel.add(new Option(x.title+' · '+x.status,x.id)));}
 $('riskAssessment').addEventListener('change',e=>loadRiskEvidence(e.target.value));
@@ -126,6 +126,89 @@ verifyAdmin=async function(user){await originalVerifyAdmin(user);if(dashboard &&
 
 async function reviewEvidence(id,status,projectId){const note=window.prompt('Add a concise reviewer note explaining the decision:');if(note===null)return;if(!note.trim()){window.alert('A reviewer note is required.');return;}const {error}=await supabase.from('evidence_sources').update({status,checked_at:new Date().toISOString(),reviewed_by:currentUser.id,reviewer_note:note.trim()}).eq('id',id);if(error){window.alert(error.message);return;}await loadEvidence(projectId);}
 
+
+
+const methodologyIndicators = [
+ ['transparency','Transparency',20,[
+  ['transparency_disclosures','Project disclosures'],['transparency_governance','Governance and decision-making'],['transparency_treasury','Treasury and material relationships'],['transparency_incidents','Change and incident communication'],['transparency_consistency','Consistency and accountability']]],
+ ['security_evidence','Security evidence',20,[
+  ['security_independent_review','Independent security review'],['security_remediation','Finding remediation'],['security_privileged_controls','Privileged access controls'],['security_operations','Operational security'],['security_deployment_verification','On-chain and deployment verification']]],
+ ['tokenomics','Tokenomics',15,[
+  ['tokenomics_supply','Supply and issuance'],['tokenomics_allocation','Allocation and vesting'],['tokenomics_utility','Utility and value flows'],['tokenomics_distribution','Distribution and concentration'],['tokenomics_resilience','Economic resilience']]],
+ ['team_verification','Team verification',15,[
+  ['team_roles','Role clarity'],['team_experience','Experience evidence'],['team_continuity','Responsibility and continuity'],['team_accountability','Accountability'],['team_conflicts','Disclosure and conflicts']]],
+ ['development_activity','Development activity',15,[
+  ['development_repository','Repository authenticity'],['development_maintenance','Maintenance activity'],['development_releases','Release and change management'],['development_engineering','Engineering quality signals'],['development_issue_response','Issue and security response']]],
+ ['documentation','Documentation',15,[
+  ['documentation_architecture','Architecture and design'],['documentation_operations','User and protocol operation'],['documentation_developer','Developer documentation'],['documentation_risks','Risks and limitations'],['documentation_maintenance','Accuracy and maintenance']]]
+];
+
+$('indicatorAssessment').addEventListener('change',e=>loadIndicatorReviews(e.target.value));
+async function loadIndicatorReviews(assessmentId){
+ const list=$('indicatorReviewList');list.replaceChildren();
+ if(!assessmentId){list.append(safeText('p','Select an assessment to load its 30 indicators.','muted'));return;}
+ const {data:a,error:ae}=await supabase.from('assessments').select('project_id,status').eq('id',assessmentId).maybeSingle();
+ if(ae||!a){list.append(safeText('p',ae?.message||'Assessment not found.','message error'));return;}
+ if(a.status!=='draft'){list.append(safeText('p','Only draft assessments can be edited.','message error'));return;}
+ const [{data:evidence,error:ee},{data:reviews,error:re}]=await Promise.all([
+  supabase.from('evidence_sources').select('id,title,kind,source_url,checked_at').eq('project_id',a.project_id).eq('status','verified'),
+  supabase.from('assessment_indicator_reviews').select('indicator_key,dimension_key,rating,evidence_source_id,rationale,evidence_summary').eq('assessment_id',assessmentId)
+ ]);
+ if(ee||re){list.append(safeText('p',ee?.message||re?.message,'message error'));return;}
+ const reviewMap=new Map((reviews||[]).map(x=>[x.indicator_key,x]));
+ const verified=evidence||[];
+ methodologyIndicators.forEach(([dimension,label,weight,items])=>{
+  const group=safeText('section','','project-item');
+  group.append(safeText('strong',label+' · '+weight+'%'));
+  items.forEach(([key,name])=>{
+   const saved=reviewMap.get(key)||{};
+   const card=safeText('article','','indicator-card');
+   card.append(safeText('strong',name));
+   const grid=safeText('div','','indicator-grid');
+   const ratingLabel=safeText('label','Rating (0–4)');const rating=document.createElement('select');
+   rating.add(new Option('Unknown / not rated',''));for(let n=0;n<=4;n++)rating.add(new Option(n+' · '+['Material deficiency','Weak','Partial','Good','Strong'][n],String(n)));
+   if(saved.rating!==null&&saved.rating!==undefined)rating.value=String(saved.rating);
+   ratingLabel.append(rating);
+   const evidenceLabel=safeText('label','Verified evidence source');const ev=document.createElement('select');ev.add(new Option('No evidence selected',''));
+   verified.forEach(v=>ev.add(new Option(v.title+' · '+v.kind,v.id)));
+   if(saved.evidence_source_id)ev.value=saved.evidence_source_id;
+   evidenceLabel.append(ev);
+   const rationaleLabel=safeText('label','Reviewer rationale');const rationale=document.createElement('textarea');rationale.rows=2;rationale.maxLength=2000;rationale.required=true;rationale.value=saved.rationale||'';rationale.placeholder='Explain what the evidence supports and its limits.';rationaleLabel.append(rationale);
+   const summaryLabel=safeText('label','Evidence summary (optional)');const summary=document.createElement('textarea');summary.rows=2;summary.maxLength=1200;summary.value=saved.evidence_summary||'';summaryLabel.append(summary);
+   const save=document.createElement('button');save.type='button';save.className='secondary';save.textContent='Save indicator review';
+   const status=safeText('p',saved.indicator_key?'Saved review':'Not reviewed','message');
+   save.addEventListener('click',async()=>{
+    const ratingValue=rating.value===''?null:Number(rating.value);
+    if(!rationale.value.trim()){status.textContent='Reviewer rationale is required.';status.classList.add('error');return;}
+    if(ratingValue!==null&&!ev.value){status.textContent='A verified evidence source is required for a rated indicator.';status.classList.add('error');return;}
+    save.disabled=true;status.textContent='Saving…';status.classList.remove('error');
+    const payload={assessment_id:assessmentId,dimension_key:dimension,indicator_key:key,indicator_name:name,rating:ratingValue,evidence_source_id:ev.value||null,rationale:rationale.value.trim(),evidence_summary:summary.value.trim()||null};
+    const {error}=await supabase.from('assessment_indicator_reviews').upsert(payload,{onConflict:'assessment_id,indicator_key'});
+    save.disabled=false;
+    if(error){status.textContent=error.message;status.classList.add('error');return;}
+    status.textContent=ratingValue===null?'Saved as unknown / not rated.':'Saved with verified evidence.';status.classList.remove('error');
+   });
+   grid.append(ratingLabel,evidenceLabel,rationaleLabel,summaryLabel);
+   card.append(grid,save,status);group.append(card);
+  });
+  list.append(group);
+ });
+}
+$('previewV1Assessment').addEventListener('click',async()=>{
+ const assessmentId=$('indicatorAssessment').value;const result=$('previewV1Result');result.replaceChildren();
+ if(!assessmentId){message('previewV1Message','Select an assessment first.',true);return;}
+ message('previewV1Message','Checking all 30 indicators and verified evidence…');
+ const {data,error}=await supabase.rpc('ahplax_preview_assessment',{p_assessment_id:assessmentId});
+ if(error){message('previewV1Message','Preview unavailable: '+error.message,true);return;}
+ const p=data||{};const card=safeText('article','','project-item');
+ card.append(safeText('strong',p.ready?'Methodology v1.0 · Draft preview':'Readiness check'));
+ card.append(safeText('p',p.reason||'All required indicator reviews are complete.','muted'));
+ card.append(safeText('div','Indicators with ratings: '+(p.indicator_count??0)+'/30','project-meta'));
+ card.append(safeText('div','Completed dimensions: '+(p.dimension_count??0)+'/6 · Evidence coverage: '+(p.evidence_coverage??0)+'%','project-meta'));
+ if(p.ready)card.append(safeText('div',Number(p.preview_score).toFixed(1)+'/100 · NOT PUBLISHED','project-meta'));
+ card.append(safeText('p','This is an internal draft calculation only. Independent approval is not implemented; no public rating is issued.','muted'));
+ result.append(card);message('previewV1Message',p.ready?'Draft preview calculated. It remains unpublished.':'Not ready. No overall score was calculated.',!p.ready);
+});
 
 const dimensionWeights={transparency:20,security_evidence:20,tokenomics:15,team_verification:15,development_activity:15,documentation:15};
 $('dimensionAssessment').addEventListener('change',async e=>{const assessmentId=e.target.value;const evidence=$('dimensionEvidence');evidence.replaceChildren(new Option('Select verified evidence',''));$('dimensionList').replaceChildren();if(!assessmentId)return;const {data:a}=await supabase.from('assessments').select('project_id').eq('id',assessmentId).maybeSingle();if(!a)return;const {data:ev,error}=await supabase.from('evidence_sources').select('id,title,kind,checked_at').eq('project_id',a.project_id).eq('status','verified');if(error){message('dimensionMessage',error.message,true);return;}(ev||[]).forEach(x=>evidence.add(new Option(x.title+' · '+x.kind,x.id)));await loadDimensions(assessmentId);});

@@ -30,6 +30,12 @@
 - QA was run against the connected database in a rolled-back transaction: all 15 pgTAP assertions passed; no fixture records were persisted.
 - GitHub Actions run `51508219526` completed successfully on commit `36052486e0232bb3939dd3585095217bd3ab808b`: clean local database startup, all migrations through `0015`, and all 15 pgTAP assertions passed (`Result: PASS`).
 
+## Top 20 research coverage
+- 20 draft project profiles stored in Supabase from the 24 December 2026 market-cap snapshot; categories distinguish native networks, stablecoins, ecosystem tokens and tokenized consumer-credit assets.
+- 55 official-source evidence records are attached across all 20 profiles; all 55 are pending independent review, with 0 verified.
+- No Top 20 profile is published and no Trust Score is assigned. Public Research Library remains restricted to published, reviewed material.
+- Detailed profiles, source links, scope notes and review requirements: `docs/TOP_20_RESEARCH_PROFILES_2026-12-24.md`.
+
 ## Methodology status
 - AhplaX Trust Score Methodology v1.0 is documented in docs/RESEARCH_METHODOLOGY.md.
 - Status: Proposed v1.0 — pilot validation and independent methodology approval still pending.

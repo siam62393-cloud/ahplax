@@ -904,8 +904,9 @@ async function loadTokenUnlockCandidates(){
    const project=projectMap.get(item.project_id);
    const card=safeText('article','','candidate-card');
    card.append(safeText('strong',(item.ticker||'Unknown')+' · '+(project?.name||'AhplaX project missing')+' · '+item.status.toUpperCase()));
-   card.append(safeText('div','Provider project label: '+(item.provider_project_name||'Not supplied')+' · Provider symbol: '+item.provider_symbol,'project-meta'));
+   card.append(safeText('div','AhplaX project: '+(project?.name||'Missing')+' · Provider project label: '+(item.provider_project_name||'Not supplied')+' · Provider symbol: '+item.provider_symbol,'project-meta'));
    if(!project||String(project.ticker||'').toUpperCase()!==String(item.ticker||'').toUpperCase())card.append(safeText('p','PROJECT MATCH WARNING — ticker does not match the current AhplaX project record. This candidate cannot be approved.','message error'));
+   else if(item.provider_project_name&&String(item.provider_project_name).toLowerCase().replace(/[^a-z0-9]/g,'')!==String(project.name||'').toLowerCase().replace(/[^a-z0-9]/g,''))card.append(safeText('p','Project-name labels differ. Reviewer must independently confirm the provider token identity using official Tokenomist documentation before approval.','candidate-warning'));
    card.append(safeText('div','Unlock: '+new Date(item.unlock_date).toLocaleString()+' · Amount: '+Number(item.token_amount).toLocaleString(undefined,{maximumFractionDigits:12})+' tokens','project-meta'));
    card.append(safeText('div','Allocation: '+((item.allocation_breakdown||[]).map(a=>(a.allocation||'Unlabelled')+': '+(a.amount??'not supplied')).join(' · ')||'Not supplied'),'project-meta'));
    card.append(safeText('div','Precision: '+(item.precision||'not supplied')+' · Provider updated: '+(item.provider_updated_at||'not supplied'),'project-meta'));
@@ -935,6 +936,17 @@ async function loadTokenUnlockCandidates(){
    const sourceSelect=document.createElement('select');sourceSelect.add(new Option(validSources.length?'Select current source record':'No current verified Tokenomist source evidence',''));
    validSources.forEach(s=>sourceSelect.add(new Option(s.title+' · '+s.publisher+' · due '+new Date(s.review_due_at).toLocaleDateString(),s.id)));
    sourceLabel.append(sourceSelect);grid.append(sourceLabel);
+   const sourcePreview=safeText('div','Select a source record to inspect its official URL and verification date.','project-meta');
+   sourceSelect.addEventListener('change',()=>{
+    sourcePreview.replaceChildren();
+    const selected=validSources.find(x=>x.id===sourceSelect.value);
+    if(!selected){sourcePreview.textContent='No source selected.';return;}
+    sourcePreview.append(safeText('span','Checked '+(selected.checked_at?new Date(selected.checked_at).toLocaleString():'date missing')+' · Due '+new Date(selected.review_due_at).toLocaleDateString()+' · '));
+    const href=tokenUnlockSafeUrl(selected.source_url);
+    if(href){const link=document.createElement('a');link.href=href;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open official evidence';sourcePreview.append(link);}
+    else sourcePreview.append(safeText('span','Source URL is invalid.'));
+   });
+   grid.append(sourcePreview);
    const dueLabel=safeText('label','Next candidate review due date');
    const due=document.createElement('input');due.type='date';due.min=new Date(Date.now()+86400000).toISOString().slice(0,10);dueLabel.append(due);grid.append(dueLabel);
    card.append(grid);

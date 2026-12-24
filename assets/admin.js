@@ -44,6 +44,7 @@ async function verifyAdmin(user) {
   }
   currentProfileRole = profile.role;
   $('staffAccessPanel').hidden = profile.role !== 'admin';
+  $('top20BulkImportPanel').hidden = profile.role !== 'admin';
   const {data:leadAssignment} = await supabase.from('research_lead_assignments').select('user_id').eq('user_id',user.id).maybeSingle();
   currentIsResearchLead = !!leadAssignment;
   $('welcomeName')?.replaceChildren(safeText('span', profile.display_name || user.email || 'Administrator'));

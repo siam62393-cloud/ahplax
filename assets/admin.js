@@ -240,6 +240,112 @@ async function loadEvidenceAuditHistory(projectId){
 }
 $('evidenceProject').addEventListener('change',e=>loadEvidence(e.target.value));
 $('evidenceForm').addEventListener('submit',async e=>{e.preventDefault();message('evidenceMessage','Saving pending evidence…');const payload={project_id:$('evidenceProject').value,kind:$('evidenceKind').value,title:$('evidenceTitle').value.trim(),source_url:$('evidenceUrl').value.trim(),publisher:$('evidencePublisher').value.trim()||null,published_at:$('evidencePublished').value||null,reviewer_note:$('evidenceNote').value.trim()||null,status:'pending',submitted_by:currentUser.id};const {error}=await supabase.from('evidence_sources').insert(payload);if(error){message('evidenceMessage',error.message,true);return;}e.target.reset();message('evidenceMessage','Saved as pending. It is not publicly visible.');await loadEvidence(payload.project_id);});
+
+/* Claim-level evidence ledger */
+async function loadClaimProjectOptions(){
+ const sel=$('claimProject'); if(!sel)return;
+ const previous=sel.value;sel.replaceChildren(new Option('Select project',''));
+ cachedProjects.forEach(p=>sel.add(new Option(p.name+' · '+p.status,p.id)));
+ if(previous)sel.value=previous;
+}
+async function loadClaimOptions(projectId){
+ const claimSel=$('passageClaim'), evidenceSel=$('passageEvidence');
+ claimSel.replaceChildren(new Option('Select claim',''));
+ evidenceSel.replaceChildren(new Option('Select source',''));
+ if(!projectId)return;
+ const [{data:claims,error:ce},{data:sources,error:se}]=await Promise.all([
+  supabase.from('research_claims').select('id,claim_key,claim_text,status,created_by').eq('project_id',projectId).in('status',['draft','needs_review']).order('created_at',{ascending:false}),
+  supabase.from('evidence_sources').select('id,title,kind,status,source_url').eq('project_id',projectId).order('title')
+ ]);
+ if(ce){message('claimMessage',ce.message,true);return;}
+ if(se){message('passageMessage',se.message,true);return;}
+ (claims||[]).forEach(c=>claimSel.add(new Option(c.claim_key+' · '+c.status,c.id)));
+ (sources||[]).forEach(s=>evidenceSel.add(new Option(s.title+' · '+s.status,s.id)));
+}
+async function loadClaims(projectId){
+ const list=$('claimList');list.replaceChildren(safeText('p','Loading claims…','muted'));
+ if(!projectId){list.append(safeText('p','Select a project to load its claim ledger.','muted'));return;}
+ const {data:claims,error}=await supabase.from('research_claims')
+  .select('id,project_id,claim_key,claim_text,claim_category,status,limitation_note,created_by,reviewed_by,reviewed_at,review_due_at,reviewer_decision_note,created_at')
+  .eq('project_id',projectId).order('created_at',{ascending:false});
+ if(error){list.replaceChildren(safeText('p',error.message,'message error'));return;}
+ list.replaceChildren();
+ if(!claims?.length){list.append(safeText('p','No claims recorded for this project yet.','muted'));return;}
+ for(const claim of claims){
+  const card=safeText('article','','project-item');
+  card.append(safeText('strong',claim.claim_key+' · '+claim.status.toUpperCase()));
+  card.append(safeText('div',claim.claim_category+' · Author: '+claim.created_by+' · '+new Date(claim.created_at).toLocaleString(),'project-meta'));
+  card.append(safeText('p',claim.claim_text,'claim-statement'));
+  if(claim.limitation_note)card.append(safeText('p','Limitations: '+claim.limitation_note,'muted'));
+  const {data:passages,error:pe}=await supabase.from('claim_evidence_passages')
+   .select('id,evidence_source_id,relation,locator,supporting_passage,interpretation_note,source_url_snapshot,evidence_sources(title,status,review_due_at)')
+   .eq('claim_id',claim.id).order('created_at');
+  if(pe)card.append(safeText('p','Passages unavailable: '+pe.message,'message error'));
+  else if(!passages?.length)card.append(safeText('p','No supporting passages linked yet.','muted'));
+  else passages.forEach(p=>{
+   const box=safeText('div','','claim-passage');
+   box.append(safeText('b',(p.relation||'').toUpperCase()+' · '+(p.evidence_sources?.title||p.evidence_source_id)));
+   box.append(safeText('small','Source status: '+(p.evidence_sources?.status||'unknown')+' · Locator: '+p.locator,'muted'));
+   box.append(safeText('blockquote',p.supporting_passage));
+   box.append(safeText('p',p.interpretation_note,'muted'));
+   const a=document.createElement('a');a.href=p.source_url_snapshot;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Open exact source';box.append(a);
+   card.append(box);
+  });
+  if(claim.status==='draft' && claim.created_by===currentUser.id){
+   const submit=document.createElement('button');submit.type='button';submit.className='secondary';submit.textContent='Submit claim for independent review';
+   submit.addEventListener('click',async()=>{
+    const {error}=await supabase.from('research_claims').update({status:'needs_review'}).eq('id',claim.id).eq('status','draft');
+    if(error){window.alert(error.message);return;}await loadClaims(projectId);await loadClaimOptions(projectId);
+   });card.append(submit);
+  }
+  if(claim.status==='needs_review' && claim.created_by!==currentUser.id && ['admin','reviewer'].includes(currentProfileRole)){
+   const actions=safeText('div','','workflow-actions');
+   for(const decision of ['verified','rejected']){
+    const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=decision==='verified'?'Verify claim':'Reject claim';
+    b.addEventListener('click',async()=>{
+     const rationale=window.prompt('Independent reviewer rationale (minimum 20 characters):');if(rationale===null)return;
+     if(rationale.trim().length<20){window.alert('Please provide at least 20 characters of rationale.');return;}
+     const fields={status:decision,reviewed_by:currentUser.id,reviewer_decision_note:rationale.trim(),review_due_at:null};
+     if(decision==='verified'){
+      const due=window.prompt('Next review due date (YYYY-MM-DD):');if(due===null)return;
+      if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(due)){window.alert('Use YYYY-MM-DD.');return;}
+      const dt=new Date(due+'T23:59:59');if(Number.isNaN(dt.getTime())||dt<=new Date()){window.alert('A valid future date is required.');return;}
+      fields.review_due_at=dt.toISOString();
+     }
+     const {error}=await supabase.from('research_claims').update(fields).eq('id',claim.id).eq('status','needs_review');
+     if(error){window.alert(error.message);return;}await loadClaims(projectId);await loadClaimOptions(projectId);
+    });actions.append(b);
+   }
+   card.append(actions);
+  }
+  if(claim.reviewed_at)card.append(safeText('small','Decision '+claim.status+' by '+claim.reviewed_by+' · '+new Date(claim.reviewed_at).toLocaleString()+' · Due '+(claim.review_due_at?new Date(claim.review_due_at).toLocaleDateString():'not applicable'),'muted'));
+  if(claim.reviewer_decision_note)card.append(safeText('p','Reviewer rationale: '+claim.reviewer_decision_note,'muted'));
+  list.append(card);
+ }
+}
+$('claimProject')?.addEventListener('change',async e=>{await loadClaimOptions(e.target.value);await loadClaims(e.target.value);});
+$('refreshClaims')?.addEventListener('click',()=>loadClaims($('claimProject').value));
+$('claimForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();message('claimMessage','Saving draft claim…');
+ const projectId=$('claimProject').value;
+ const payload={project_id:projectId,claim_key:$('claimKey').value.trim().toLowerCase(),claim_text:$('claimText').value.trim(),claim_category:$('claimCategory').value,limitation_note:$('claimLimitations').value.trim()||null,created_by:currentUser.id,status:'draft'};
+ const {error}=await supabase.from('research_claims').insert(payload);
+ if(error){message('claimMessage',error.message,true);return;}
+ e.target.reset();message('claimMessage','Claim saved as Draft. Attach exact source passages before submission.');await loadClaimOptions(projectId);await loadClaims(projectId);
+});
+$('claimPassageForm')?.addEventListener('submit',async e=>{
+ e.preventDefault();message('passageMessage','Attaching source passage…');
+ const claimId=$('passageClaim').value,sourceId=$('passageEvidence').value;
+ const {data:claim,error:ce}=await supabase.from('research_claims').select('id,project_id').eq('id',claimId).maybeSingle();
+ if(ce||!claim){message('passageMessage',ce?.message||'Claim not found.',true);return;}
+ const {data:source,error:se}=await supabase.from('evidence_sources').select('id,source_url,published_at').eq('id',sourceId).eq('project_id',claim.project_id).maybeSingle();
+ if(se||!source){message('passageMessage',se?.message||'Evidence source does not match this project.',true);return;}
+ const payload={claim_id:claim.id,project_id:claim.project_id,evidence_source_id:source.id,relation:$('passageRelation').value,locator:$('passageLocator').value.trim(),supporting_passage:$('passageText').value.trim(),interpretation_note:$('passageInterpretation').value.trim(),source_url_snapshot:source.source_url,source_date:source.published_at||null,added_by:currentUser.id};
+ const {error}=await supabase.from('claim_evidence_passages').insert(payload);
+ if(error){message('passageMessage',error.message,true);return;}
+ e.target.reset();message('passageMessage','Exact source passage linked. The source itself remains in its existing review status.');await loadClaims(claim.project_id);await loadClaimOptions(claim.project_id);
+});
+
 async function loadAssessments(){
  const {data,error}=await supabase.from('assessments').select('id,project_id,version,status,methodology_version,prepared_by,created_at,projects(name)').order('created_at',{ascending:false});
  const list=$('assessmentList');list.replaceChildren();

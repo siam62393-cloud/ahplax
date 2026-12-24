@@ -5,6 +5,7 @@ const edge = readFileSync("supabase/functions/invite-reviewer/index.ts", "utf8")
 const admin = readFileSync("assets/admin.js", "utf8");
 const html = readFileSync("admin/index.html", "utf8");
 const browserConfig = readFileSync("assets/supabase-config.js", "utf8");
+const limiterMigration = readFileSync("supabase/migrations/0018_reviewer_invitation_rate_limit.sql", "utf8");
 
 const checks = [
   ["Only POST requests are accepted", /if \(req\.method !== "POST"\)[\s\S]*?405/.test(edge)],
@@ -17,6 +18,12 @@ const checks = [
   ["Invitation redirect points to the Admin Console", /redirectTo: "https:\/\/siam62393-cloud\.github\.io\/ahplax\/admin\//.test(edge)],
   ["New profile is assigned the Reviewer role", /from\("profiles"\)[\s\S]*?update\(\{ role: "reviewer" \}\)/.test(edge)],
   ["Role assignment failure is reported distinctly", /roleAssigned: false/.test(edge)],
+  ["Invitation limit is five attempts per 15-minute window", /limit: 5/.test(edge) && /window_seconds: 900/.test(edge)],
+  ["Rate limiting uses the server-side database RPC", /rpc\\(\\s*"consume_reviewer_invite_rate_limit"/.test(edge)],
+  ["Rate limit responses use HTTP 429 and Retry-After", /status: 429/.test(edge) && /"Retry-After": String\\(retryAfter\\)/.test(edge)],
+  ["Rate limiter outages fail closed", /rateLimitError \\|\\| !rateLimit[\\s\\S]*?503/.test(edge)],
+  ["Rate limit counter is atomic per admin and time window", /primary key \\(admin_id, window_start\\)/i.test(limiterMigration) && /on conflict \\(admin_id, window_start\\)[\\s\\S]*?request_count = limits\\.request_count \\+ 1/i.test(limiterMigration)],
+  ["Only service_role can execute the rate-limit RPC", /revoke execute on function public\\.consume_reviewer_invite_rate_limit\\(uuid\\) from public, anon, authenticated/i.test(limiterMigration) && /grant execute on function public\\.consume_reviewer_invite_rate_limit\\(uuid\\) to service_role/i.test(limiterMigration)],
   ["Request body accepts only email and optional name, not a password", /let body: \{ email\?: unknown; name\?: unknown \}/.test(edge) && !/body\.password/.test(edge)],
   ["Admin UI invokes the server-side function", /functions\.invoke\('invite-reviewer'/.test(admin)],
   ["Invitation form is present", /id="reviewerInviteForm"/.test(html)],

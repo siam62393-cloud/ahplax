@@ -9,3 +9,9 @@
 .indicator-grid label:nth-child(n+3){grid-column:1/-1}
 .indicator-card textarea{resize:vertical;min-height:58px}
 @media(max-width:760px){.indicator-grid{grid-template-columns:1fr}.indicator-grid label:nth-child(n+3){grid-column:auto}}
+
+.workflow-actions{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.workflow-actions button[hidden]{display:none}
+#staffAccessPanel[hidden]{display:none}
+#approvalWorkflowPanel .muted{margin-top:12px}
+@media(max-width:640px){.workflow-actions{display:grid;grid-template-columns:1fr}.workflow-actions button{width:100%}}

@@ -97,36 +97,40 @@ document.getElementById('clearWatchlist')?.addEventListener('click',()=>{watchId
 function search(v){const q=v.trim().toLowerCase();if(!q)return;const match=Object.entries(labels).find(([id,label])=>id.includes(q)||label.toLowerCase().includes(q));if(match){go(match[0]);return}go('explore');const input=document.getElementById('projectFilter');if(input){input.value=v;currentPage=1;drawExplorer()}}
 ['searchInput','mobileSearch'].forEach(id=>document.getElementById(id)?.addEventListener('keydown',e=>{if(e.key==='Enter')search(e.target.value)}));
 // Evidence-gated Token Unlock Calendar. Only independently reviewed, current records are rendered.
-let verifiedUnlockEvents=[],unlockCalendarMonth=new Date();
+let verifiedUnlockEvents=[],unlockCalendarMonth=new Date(),selectedUnlockDate=null;
 const unlockDateKey=value=>String(value||'').slice(0,10);
-const unlockDateObj=value=>{const k=unlockDateKey(value);if(!/^\d{4}-\d{2}-\d{2}$/.test(k))return null;const [y,m,d]=k.split('-').map(Number);const dt=new Date(Date.UTC(y,m-1,d));return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d?dt:null};
+const unlockDateObj=value=>{const k=unlockDateKey(value);if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(k))return null;const [y,m,d]=k.split('-').map(Number);const dt=new Date(Date.UTC(y,m-1,d));return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d?dt:null};
 const unlockFmtAmount=value=>{const n=Number(value);return Number.isFinite(n)&&n>0?new Intl.NumberFormat('en-US',{maximumFractionDigits:4}).format(n):'—'};
 const unlockFmtDate=value=>{const d=unlockDateObj(value);return d?new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}).format(d):'Date unavailable'};
 function unlockRecordIsEligible(e){
- const date=unlockDateObj(e.unlock_date),now=new Date(),due=e.review_due_at?new Date(e.review_due_at):null,checked=e.source_checked_at?new Date(e.source_checked_at):null;
- return !!(e.project_verified===true&&e.review_status==='verified'&&date&&date.getTime()>=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate())&&Number.isFinite(Number(e.token_amount))&&Number(e.token_amount)>0&&typeof e.allocation==='string'&&e.allocation.trim()&&typeof e.project_name==='string'&&typeof e.symbol==='string'&&typeof e.source_url==='string'&&/^https:\/\//i.test(e.source_url)&&typeof e.source_type==='string'&&typeof e.precision==='string'&&checked&&!Number.isNaN(checked.getTime())&&due&&!Number.isNaN(due.getTime())&&due>now&&typeof e.reviewer_id==='string'&&e.reviewer_id.trim()&&typeof e.reviewed_at==='string'&&!Number.isNaN(new Date(e.reviewed_at).getTime()));
+ if(!e||typeof e!=='object')return false;
+ const date=unlockDateObj(e.unlock_date),now=new Date(),due=e.review_due_at?new Date(e.review_due_at):null,checked=e.source_checked_at?new Date(e.source_checked_at):null,reviewed=e.reviewed_at?new Date(e.reviewed_at):null;
+ let source;
+ try{source=new URL(e.source_url)}catch{return false}
+ return !!(e.event_id&&e.project_id&&e.project_verified===true&&e.review_status==='verified'&&date&&date.getTime()>=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate())&&Number.isFinite(Number(e.token_amount))&&Number(e.token_amount)>0&&typeof e.allocation==='string'&&e.allocation.trim()&&typeof e.project_name==='string'&&e.project_name.trim()&&typeof e.symbol==='string'&&e.symbol.trim()&&['https:'].includes(source.protocol)&&typeof e.source_type==='string'&&e.source_type.trim()&&typeof e.precision==='string'&&e.precision.trim()&&checked&&!Number.isNaN(checked.getTime())&&due&&!Number.isNaN(due.getTime())&&due>now&&typeof e.reviewer_id==='string'&&e.reviewer_id.trim()&&reviewed&&!Number.isNaN(reviewed.getTime()));
 }
 function unlockMakeCell(tag,cls,txt){const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el}
 function renderUnlockCalendar(){
  const grid=document.getElementById('unlockCalendarGrid'),list=document.getElementById('unlockEventsList');if(!grid||!list)return;
- const year=unlockCalendarMonth.getFullYear(),month=unlockCalendarMonth.getMonth(),first=new Date(year,month,1),days=new Date(year,month+1,0).getDate(),offset=(first.getDay()+6)%7;
- document.getElementById('unlockMonthLabel').textContent=new Intl.DateTimeFormat('en-US',{month:'long',year:'numeric'}).format(first);
+ const year=unlockCalendarMonth.getFullYear(),month=unlockCalendarMonth.getMonth(),first=new Date(year,month,1),days=new Date(year,month+1,0).getDate(),offset=(first.getDay()+6)%7,monthKey=year+'-'+String(month+1).padStart(2,'0');
+ const monthLabel=document.getElementById('unlockMonthLabel');if(monthLabel)monthLabel.textContent=new Intl.DateTimeFormat('en-US',{month:'long',year:'numeric'}).format(first);
  grid.replaceChildren();
  ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(d=>grid.append(unlockMakeCell('div','unlock-weekday',d)));
  for(let i=0;i<offset;i++)grid.append(unlockMakeCell('div','unlock-day is-empty',''));
- const eventDays=new Set(verifiedUnlockEvents.map(e=>unlockDateKey(e.unlock_date)));
+ const eventDays=new Map();verifiedUnlockEvents.forEach(e=>eventDays.set(unlockDateKey(e.unlock_date),(eventDays.get(unlockDateKey(e.unlock_date))||0)+1));
  for(let day=1;day<=days;day++){
-  const key=year+'-'+String(month+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');
-  const cell=unlockMakeCell('div','unlock-day'+(eventDays.has(key)?' has-events':''),String(day));
-  if(eventDays.has(key)){const count=verifiedUnlockEvents.filter(e=>unlockDateKey(e.unlock_date)===key).length;cell.append(unlockMakeCell('small','unlock-day-count',String(count)+' event'+(count===1?'':'s')))}
+  const key=monthKey+'-'+String(day).padStart(2,'0'),n=eventDays.get(key)||0;
+  const cell=unlockMakeCell(n?'button':'div','unlock-day'+(n?' has-events':'')+(selectedUnlockDate===key?' is-selected':''),String(day));
+  if(n){cell.type='button';cell.setAttribute('aria-pressed',String(selectedUnlockDate===key));cell.setAttribute('aria-label',key+': '+n+' verified unlock event'+(n===1?'':'s'));cell.append(unlockMakeCell('small','unlock-day-count',String(n)+' event'+(n===1?'':'s')));cell.addEventListener('click',()=>{selectedUnlockDate=selectedUnlockDate===key?null:key;renderUnlockCalendar()})}
   grid.append(cell);
  }
  const range=document.getElementById('unlockRange')?.value||'90',now=new Date(),today=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate());
- let visible=verifiedUnlockEvents.filter(e=>{const t=unlockDateObj(e.unlock_date)?.getTime();if(t==null)return false;if(range==='month')return unlockDateKey(e.unlock_date).startsWith(year+'-'+String(month+1).padStart(2,'0'));if(range==='all')return true;return t>=today&&t<=today+Number(range)*86400000});
+ let visible=verifiedUnlockEvents.filter(e=>{const t=unlockDateObj(e.unlock_date)?.getTime();if(t==null)return false;if(selectedUnlockDate&&unlockDateKey(e.unlock_date)!==selectedUnlockDate)return false;if(range==='month')return unlockDateKey(e.unlock_date).startsWith(monthKey);if(range==='all')return true;return t>=today&&t<=today+Number(range)*86400000});
  visible.sort((a,b)=>unlockDateKey(a.unlock_date).localeCompare(unlockDateKey(b.unlock_date))||a.project_name.localeCompare(b.project_name));
- const count=document.getElementById('unlockEventCount');if(count)count.textContent=visible.length+' verified event'+(visible.length===1?'':'s');
+ const count=document.getElementById('unlockEventCount');if(count)count.textContent=visible.length+' verified event'+(visible.length===1?'':'s')+(selectedUnlockDate?' · '+selectedUnlockDate:'');
  list.replaceChildren();
- if(!visible.length){list.append(unlockMakeCell('div','empty-state','No eligible verified unlock events are currently available. AhplaX will display an event only after its project, date, amount, allocation and source have passed independent review.'));return}
+ if(selectedUnlockDate){const clear=unlockMakeCell('button','unlock-clear-filter','Clear selected date');clear.type='button';clear.addEventListener('click',()=>{selectedUnlockDate=null;renderUnlockCalendar()});list.append(clear)}
+ if(!visible.length){list.append(unlockMakeCell('div','empty-state',selectedUnlockDate?'No verified unlock events on this date. Select another highlighted date or clear the date filter.':'No eligible verified unlock events are currently available. Events appear only after project identity, unlock details and current source evidence pass independent review.'));return}
  visible.forEach(e=>{
   const card=unlockMakeCell('article','unlock-event-card'),date=unlockMakeCell('div','unlock-event-date',unlockFmtDate(e.unlock_date)),body=unlockMakeCell('div','unlock-event-main'),top=unlockMakeCell('div','unlock-event-top'),title=unlockMakeCell('strong','',e.project_name+' ('+e.symbol.toUpperCase()+')'),amount=unlockMakeCell('b','unlock-amount',unlockFmtAmount(e.token_amount)+' '+e.symbol.toUpperCase()),meta=unlockMakeCell('div','unlock-event-meta');
   top.append(title,amount);body.append(top,unlockMakeCell('p','', 'Allocation: '+e.allocation),unlockMakeCell('small','', 'Timing precision: '+e.precision+' · Source type: '+e.source_type));
@@ -134,18 +138,28 @@ function renderUnlockCalendar(){
  });
 }
 async function loadUnlockCalendar(){
- const status=document.getElementById('unlockCalendarStatus');if(!status)return;
+ const status=document.getElementById('unlockCalendarStatus'),retry=document.getElementById('unlockRetryButton');if(!status)return;
+ if(retry){retry.disabled=true;retry.textContent='Loading…'}
+ status.textContent='Loading unlock records…';
+ const list=document.getElementById('unlockEventsList');if(list)list.textContent='Loading verified unlock records…';
  try{
   const response=await fetch('./data/token-unlocks.json',{cache:'no-store'});if(!response.ok)throw new Error('HTTP '+response.status);
-  const payload=await response.json();const raw=Array.isArray(payload.events)?payload.events:[];
-  verifiedUnlockEvents=raw.filter(unlockRecordIsEligible);
-  status.textContent=verifiedUnlockEvents.length+' verified events';
+  const payload=await response.json();if(!payload||payload.schema_version!=='1.0'||!Array.isArray(payload.events))throw new Error('Invalid calendar data schema');
+  const raw=payload.events,seen=new Set();verifiedUnlockEvents=raw.filter(e=>{if(!unlockRecordIsEligible(e)||seen.has(e.event_id))return false;seen.add(e.event_id);return true});
+  const excluded=raw.length-verifiedUnlockEvents.length;
+  status.textContent=verifiedUnlockEvents.length+' verified · '+excluded+' excluded';
+  const heading=document.getElementById('unlockCalendarHeadingNote');if(heading)heading.textContent=raw.length+' records received; only current, independently reviewed events are displayed.';
   renderUnlockCalendar();
- }catch(err){status.textContent='Data unavailable';const list=document.getElementById('unlockEventsList');if(list)list.textContent='Unlock calendar data could not be loaded. Please try again later.'}
+ }catch(err){
+  verifiedUnlockEvents=[];status.textContent='Data unavailable';
+  if(list){list.replaceChildren(unlockMakeCell('div','empty-state','Calendar data could not be loaded or did not match the required schema. Please retry.'))}
+  const heading=document.getElementById('unlockCalendarHeadingNote');if(heading)heading.textContent='The feed is temporarily unavailable. No sample events are shown.';
+ }finally{if(retry){retry.disabled=false;retry.textContent='Refresh data'}}
 }
-document.getElementById('unlockPrevMonth')?.addEventListener('click',()=>{unlockCalendarMonth.setMonth(unlockCalendarMonth.getMonth()-1);renderUnlockCalendar()});
-document.getElementById('unlockNextMonth')?.addEventListener('click',()=>{unlockCalendarMonth.setMonth(unlockCalendarMonth.getMonth()+1);renderUnlockCalendar()});
-document.getElementById('unlockRange')?.addEventListener('change',renderUnlockCalendar);
+document.getElementById('unlockPrevMonth')?.addEventListener('click',()=>{unlockCalendarMonth.setMonth(unlockCalendarMonth.getMonth()-1);selectedUnlockDate=null;renderUnlockCalendar()});
+document.getElementById('unlockNextMonth')?.addEventListener('click',()=>{unlockCalendarMonth.setMonth(unlockCalendarMonth.getMonth()+1);selectedUnlockDate=null;renderUnlockCalendar()});
+document.getElementById('unlockRange')?.addEventListener('change',()=>{selectedUnlockDate=null;renderUnlockCalendar()});
+document.getElementById('unlockRetryButton')?.addEventListener('click',loadUnlockCalendar);
 loadUnlockCalendar();
 async function loadMarket(){
  const status=document.getElementById('explorerStatus'),marketStatus=document.querySelector('.last-updated b');

@@ -5,6 +5,11 @@ const app=fs.readFileSync('assets/app.js','utf8');
 const html=fs.readFileSync('index.html','utf8');
 const css=fs.readFileSync('assets/style.css','utf8');
 assert.equal(feed.schema_version,'1.0');
+assert.equal(feed.provider,'Tokenomist API');
+assert.equal(feed.integration_status,'awaiting_commercial_redistribution_license');
+assert.match(app,/\/\^\\d\{4\}-\\d\{2\}-\\d\{2\}\$\//);
+assert.ok(app.includes('Awaiting licensed Tokenomist feed'));
+assert.ok(app.includes('public display requires an explicit commercial redistribution licence'));
 assert.ok(Array.isArray(feed.events));
 const required=['event_id','project_id','project_name','symbol','project_verified','unlock_date','token_amount','allocation','source_url','source_type','precision','review_status','source_checked_at','reviewed_at','review_due_at','reviewer_id'];
 const ids=new Set(),now=Date.now();
@@ -22,6 +27,8 @@ for(const [i,e] of feed.events.entries()){
 }
 assert.ok(app.includes("e.project_verified===true&&e.review_status==='verified'"));
 assert.ok(app.includes('due>now'));
+assert.ok(app.includes('unlockDateObj'));
+assert.ok(!app.includes('/^\\\\d{4}-\\\\d{2}-\\\\d{2}$/'));
 assert.ok(app.includes('new URL(e.source_url)'));
 assert.ok(app.includes('selectedUnlockDate'));
 assert.ok(app.includes('unlockRetryButton'));

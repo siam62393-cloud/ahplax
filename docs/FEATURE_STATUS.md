@@ -12,7 +12,8 @@
 - Staff role management for existing Auth profiles (reader, reviewer, administrator).
 - Research Lead assignment and two-stage assessment approval history.
 - Database-enforced assessment workflow: draft → in_review → published; three distinct people are required (preparer, independent reviewer, Research Lead).
-- Database publication gate checks all 30 rated indicators, verified same-project evidence, active approval eligibility, published project status and unresolved critical risks. The database calculates the final score on publication.
+- Database publication gate checks all 30 rated indicators, verified same-project evidence, reviewer-set freshness deadlines, active approval eligibility, published project status and unresolved critical risks. The database calculates the final score on publication.
+- Evidence freshness controls: reviewer-set review_due_at, stale evidence warnings and re-verification in Admin Console; database blocks stale evidence from indicator review, submission and publication. Public Research Library hides published scores when linked evidence is overdue or freshness cannot be confirmed.
 - Approval records are append-only; a rejected assessment version cannot be published and requires a new version.
 - Assessment insertions are forced to start as drafts; assessment content is locked after submission and published records cannot be edited (only withdrawn).
 
@@ -24,7 +25,7 @@
 
 ## Not yet implemented
 - Public Research Library is implemented; no project assessment has yet been published in the live database, so no Trust Score pages are populated.
-- Evidence freshness / expiry rules enforced automatically.
+- Scheduled reminders and background expiry notifications (freshness is evaluated dynamically; no arbitrary global evidence lifetime is assumed).
 - Public display of approval identities and approval comments.
 - Independent security testing, MFA enrollment flow, monitoring, backups and production hardening.
 - Account-based watchlist sync and alerts.

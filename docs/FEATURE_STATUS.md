@@ -14,9 +14,10 @@
 - Account-based watchlist sync and alerts.
 - Project profiles backed by independently reviewed research.
 - Live Trust Intelligence scores and risk ratings.
-- Evidence submission and pending/verified/rejected reviewer actions in Admin Console.
-- Assessment draft creation and risk-finding entry in Admin Console. Numeric scoring and public assessment publishing remain intentionally unavailable until dimension-level review controls and publication validation are implemented.
-- Connected Supabase project, live authentication configuration and independently security-tested admin dashboard (the code scaffold exists but is not configured).
+- Admin Console: project creation, evidence submission and pending/verified/rejected evidence review.
+- Admin Console: assessment draft creation, risk-finding entry, and draft dimension reviews (each dimension is required to link verified evidence from the same project after migration 0002 is applied).
+- Overall Trust Score calculation, assessment approval workflow, and public assessment publishing remain unavailable; no automatic or invented scores are shown.
+- Independent security testing, MFA enrollment flow, monitoring, backups, and production hardening.
 - PDF report generation, developer API and academy course delivery.
 
 ## Data integrity rules

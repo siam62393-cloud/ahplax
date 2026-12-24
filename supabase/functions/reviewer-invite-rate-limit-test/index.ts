@@ -72,7 +72,7 @@ Deno.serve(async (req: Request) => {
   const contentType = req.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
   if (contentType !== "application/json") return json({ error: "Content-Type must be application/json." }, 415);
   const declaredLength = req.headers.get("Content-Length");
-  if (declaredLength !== null && (!/^\\d+$/.test(declaredLength) || Number(declaredLength) > MAX_BODY_BYTES)) {
+  if (declaredLength !== null && (!/^\d+$/.test(declaredLength) || Number(declaredLength) > MAX_BODY_BYTES)) {
     return json({ error: "Request body exceeds the 1 KB limit or has an invalid length." }, 413);
   }
 

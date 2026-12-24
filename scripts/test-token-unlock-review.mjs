@@ -13,7 +13,7 @@ for(const check of ['Candidate ticker does not exactly match','token_unlock_cand
 assert.ok(js.includes("publisher||'').toLowerCase().includes('tokenomist'")||js.includes('tokenomist\\.ai'),'Tokenomist source evidence filter missing');
 assert.ok(js.includes('currentUser.id===')===false,'No accidental self-review bypass should exist');
 assert.ok(js.includes("item.imported_by===currentUser.id"),'UI must prevent importer self-review');
-assert.ok(js.includes('provider symbol mismatch') && js.includes('providerSymbol!==ticker'),'Provider token symbol must exactly match the AhplaX ticker');
+assert.ok(js.includes('provider symbol mismatch') && js.includes('providerSymbol!==ticker')&&js.includes("String(event.symbol||'')"),'Provider token symbol must exactly match the AhplaX ticker');
 assert.ok(js.includes("fetch('../data/token-unlock-candidates.json'"),'Admin importer must load generated candidate feed');
 assert.ok(js.includes("status:'pending_review'")&&js.includes('public_eligible:false'),'Imported candidates must remain pending and non-public');
 assert.ok(js.includes('feed.redistribution_approved!==true')&&js.includes("feed.license_gate_variable!=='TOKENOMIST_PUBLIC_REDISTRIBUTION_APPROVED'")&&js.includes("feed.schema_version!=='1.1'"),'Admin importer must enforce commercial redistribution licence metadata and schema version');

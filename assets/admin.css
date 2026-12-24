@@ -15,3 +15,5 @@
 #staffAccessPanel[hidden]{display:none}
 #approvalWorkflowPanel .muted{margin-top:12px}
 @media(max-width:640px){.workflow-actions{display:grid;grid-template-columns:1fr}.workflow-actions button{width:100%}}
+
+.freshness-panel{margin-bottom:16px}.freshness-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.freshness-stats article{background:#13110f;border:1px solid #3c3026;border-radius:9px;padding:14px}.freshness-stats span,.freshness-stats b{display:block}.freshness-stats span{font-size:11px;color:var(--muted);line-height:1.4}.freshness-stats b{font-size:25px;margin-top:7px;color:var(--text)}@media(max-width:760px){.freshness-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}

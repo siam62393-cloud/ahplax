@@ -1009,7 +1009,7 @@ async function importTokenUnlockCandidateFeed(){
   const response=await fetch('../data/token-unlock-candidates.json',{cache:'no-store'});
   if(!response.ok)throw new Error('Candidate feed unavailable (HTTP '+response.status+'). Run the licensed Tokenomist sync first.');
   const feed=await response.json();
-  if(feed.provider!=='Tokenomist API'||feed.redistribution_approved!==true||!Array.isArray(feed.events))throw new Error('Candidate feed provider/schema or commercial redistribution approval is invalid.');
+  if(feed.provider!=='Tokenomist API'||feed.redistribution_approved!==true||feed.license_gate_variable!=='TOKENOMIST_PUBLIC_REDISTRIBUTION_APPROVED'||feed.schema_version!=='1.1'||!Array.isArray(feed.events))throw new Error('Candidate feed provider/schema or commercial redistribution approval is invalid.');
   if(!feed.events.length)throw new Error('Candidate feed contains no valid events.');
   const {data:projects,error}=await supabase.from('projects').select('id,name,ticker');
   if(error)throw error;
@@ -1023,7 +1023,7 @@ async function importTokenUnlockCandidateFeed(){
    if(providerSymbol!==ticker){skipped.push(ticker+': provider symbol mismatch ('+providerSymbol+')');continue;}
    const tokenId=String(event.tokenomist_token_id||'');
    const amountText=String(event.token_amount??'').trim();
-   if(!/^\d+(?:\.\d+)?$/.test(amountText)||amountText.replace(/\./g,'').length>60||!/[1-9]/.test(amountText)){skipped.push(ticker+': invalid or imprecise token amount');continue;}
+   const [amountWhole,amountFraction='']=amountText.split('.');\n   if(!/^\d+(?:\.\d+)?$/.test(amountText)||amountWhole.length>30||amountFraction.length>30||!/[1-9]/.test(amountText)){skipped.push(ticker+': invalid or imprecise token amount');continue;}
    const sourceUrl=tokenUnlockSafeUrl('https://api.tokenomist.ai/v4/unlock/events?tokenId='+encodeURIComponent(tokenId));
    if(!tokenId||!sourceUrl||!Number.isFinite(Date.parse(event.unlock_date))||!amountText){skipped.push(ticker+': invalid event fields');continue;}
    rows.push({

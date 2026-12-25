@@ -39,4 +39,7 @@ assert.ok(html.includes('id="unlocks"'));
 assert.ok(html.includes('Token Unlock Calendar'));
 assert.ok(html.includes('id="unlockCalendarHeadingNote"'));
 assert.ok(css.includes('.unlock-day.is-selected'));
+assert.ok(app.includes("BigInt(whole).toLocaleString('en-US')"));
+assert.ok(app.includes("return fraction?grouped+'.'+fraction:grouped"));
+assert.ok(app.includes("if(!/^\\\\d+(?:\\\\.\\\\d+)?$/.test(raw))return '—'"));
 console.log(`Token Unlock Calendar QA PASS — ${feed.events.length} feed records validated; public rendering remains evidence-gated.`);

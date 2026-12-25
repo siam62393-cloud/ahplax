@@ -881,6 +881,48 @@ function tokenUnlockMessage(text,isError=false){message('tokenUnlockCandidateMes
 function tokenUnlockSafeUrl(value){
  try{const u=new URL(value);return u.protocol==='https:'?u.href:null;}catch{return null;}
 }
+async function loadSupplyClassifications(){
+ const list=$('supplyClassificationList'),summary=$('supplyClassificationSummary'),button=$('refreshSupplyClassifications');
+ if(!list||!summary||!button)return;
+ button.disabled=true;button.textContent='Loading…';
+ list.replaceChildren(safeText('p','Loading Top 20 supply classifications…','muted'));
+ message('supplyClassificationMessage','Loading classifications…');
+ try{
+  const [{data:rows,error:re},{data:projects,error:pe}]=await Promise.all([
+   supabase.from('project_supply_classifications').select('id,project_id,classification_type,classification_status,provisional_summary,review_note,evidence_source_id,evidence_locator,evidence_passage,reference_url,checked_at,review_due_at,reviewed_by,updated_at').order('classification_type').limit(100),
+   supabase.from('projects').select('id,name,ticker').in('ticker',['BTC','ETH','USDT','USDC','BNB','XRP','SOL','FIGR_HELOC','TRX','AVAX','DOGE','LEO','XMR','DOT','POL','LINK','XLM','USDS','USDE','DAI'])
+  ]);
+  if(re||pe)throw new Error(re?.message||pe?.message||'Could not load classification records.');
+  const projectMap=new Map((projects||[]).map(p=>[p.id,p]));
+  const categories=['emission','unlock','mint_burn'];
+  const counts={emission:0,unlock:0,mint_burn:0,pending:0,confirmed:0,unknown:0,missing:0};
+  (rows||[]).forEach(r=>{if(counts[r.classification_type]!==undefined)counts[r.classification_type]++;if(r.classification_status==='pending_review')counts.pending++;else if(r.classification_status==='confirmed')counts.confirmed++;else if(r.classification_status==='unknown'||r.classification_status==='not_applicable')counts.unknown++;if(!projectMap.has(r.project_id))counts.missing++;});
+  summary.replaceChildren();
+  [['Emission',counts.emission],['Unlock',counts.unlock],['Mint-Burn',counts.mint_burn],['Pending review',counts.pending],['Confirmed',counts.confirmed],['Project missing',counts.missing]].forEach(([label,n])=>{const card=safeText('article','');card.append(safeText('span',label),safeText('b',String(n)));summary.append(card);});
+  list.replaceChildren();
+  const sorted=(rows||[]).slice().sort((a,b)=>String(projectMap.get(a.project_id)?.ticker||'').localeCompare(String(projectMap.get(b.project_id)?.ticker||''))||categories.indexOf(a.classification_type)-categories.indexOf(b.classification_type));
+  if(!sorted.length){list.append(safeText('p','No supply classifications were returned. Apply migration 0034 and seed the Top 20 rows first.','muted'));}
+  for(const item of sorted){
+   const project=projectMap.get(item.project_id);
+   const card=safeText('article','','project-item');
+   const label=item.classification_type==='mint_burn'?'MINT-BURN':String(item.classification_type||'UNKNOWN').toUpperCase();
+   card.append(safeText('strong',(project?.ticker||'Unknown ticker')+' · '+(project?.name||'Project record missing')+' · '+label));
+   card.append(safeText('div','Status: '+String(item.classification_status||'unknown').replace(/_/g,' ').toUpperCase(),'project-meta'));
+   card.append(safeText('p',item.provisional_summary||'No provisional summary supplied.',''));
+   card.append(safeText('p',item.review_note||'No review note supplied.','muted'));
+   if(item.evidence_source_id){
+    card.append(safeText('div','Evidence source linked · Locator: '+(item.evidence_locator||'missing'),'project-meta'));
+    if(item.checked_at)card.append(safeText('small','Checked: '+new Date(item.checked_at).toLocaleString(),'muted'));
+    if(item.review_due_at)card.append(safeText('small','Review due: '+new Date(item.review_due_at).toLocaleString(),'muted'));
+   }else card.append(safeText('small','No evidence linked — cannot be confirmed.','muted'));
+   list.append(card);
+  }
+  message('supplyClassificationMessage','Loaded '+sorted.length+' of 60 expected classification records across '+new Set(sorted.map(x=>x.project_id)).size+' projects. '+counts.pending+' pending review; '+counts.confirmed+' confirmed.');
+ }catch(err){list.replaceChildren(safeText('p','Classification load failed: '+(err?.message||String(err)),'message error'));message('supplyClassificationMessage','Could not load classifications.',true);}
+ finally{button.disabled=false;button.textContent='Refresh classifications';}
+}
+$('refreshSupplyClassifications')?.addEventListener('click',loadSupplyClassifications);
+
 async function loadTokenUnlockCandidates(){
  const list=$('tokenUnlockCandidateList'),summary=$('tokenUnlockCandidateSummary');
  if(!list||!summary)return;
@@ -1054,5 +1096,5 @@ $('importTokenUnlockCandidates')?.addEventListener('click',importTokenUnlockCand
 const previousVerifyAdminForUnlock=verifyAdmin;
 verifyAdmin=async function(user){
  await previousVerifyAdminForUnlock(user);
- if(dashboard&&!dashboard.hidden&&['admin','reviewer'].includes(currentProfileRole)){ $('importTokenUnlockCandidates').hidden=currentProfileRole!=='admin'; await loadTokenUnlockCandidates(); }
+ if(dashboard&&!dashboard.hidden&&['admin','reviewer'].includes(currentProfileRole)){ $('importTokenUnlockCandidates').hidden=currentProfileRole!=='admin'; await loadSupplyClassifications(); await loadTokenUnlockCandidates(); }
 };

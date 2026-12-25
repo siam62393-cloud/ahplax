@@ -8,7 +8,7 @@ assert.match(html,/Emission, Unlock & Mint-Burn classifications/);
 assert.match(js,/async function loadSupplyClassifications\(\)/);
 assert.match(js,/from\('project_supply_classifications'\)/);
 assert.match(js,/classification_type,classification_status,provisional_summary/);
-assert.match(js,/await loadSupplyClassifications\(\)/);
+assert.match(js,/Promise\.all\(\[loadSupplyClassifications\(\), loadTokenUnlockCandidates\(\)\]\)/);
 assert.match(js,/show\(dashboard\);\s*await loadProjects\(\);[\s\S]*await Promise\.all\(\[loadSupplyClassifications\(\), loadTokenUnlockCandidates\(\)\]\);/);
 assert.doesNotMatch(js,/previousVerifyAdminForUnlock/);
 assert.match(js,/No evidence linked — cannot be confirmed/);

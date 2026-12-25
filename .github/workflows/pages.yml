@@ -47,6 +47,9 @@ jobs:
         run: node scripts/test-top20-assessment-prep.mjs
       - name: Test CoinGecko historical market chart
         run: node scripts/test-market-history-chart.mjs
+      - name: Live test CoinGecko and Kraken historical APIs
+        continue-on-error: true
+        run: node scripts/test-market-api-live.mjs
       - name: Test authenticated bulk claim importer
         run: node scripts/test-bulk-claim-import.mjs
       - name: Test Top 20 ownership panel loading and fallbacks

@@ -639,6 +639,44 @@ async function loadAssessments(){
  });
 }
 $('assessmentForm').addEventListener('submit',async e=>{e.preventDefault();message('assessmentMessage','Creating draft…');const projectId=$('assessmentProject').value;const {data:prior,error:priorError}=await supabase.from('assessments').select('version').eq('project_id',projectId).order('version',{ascending:false}).limit(1);if(priorError){message('assessmentMessage',priorError.message,true);return;}const payload={project_id:projectId,version:(prior?.[0]?.version||0)+1,status:'draft',methodology_version:$('methodologyVersion').value.trim(),summary:$('assessmentSummary').value.trim(),limitations:$('assessmentLimitations').value.trim(),prepared_by:currentUser.id,overall_score:null,evidence_coverage:null,confidence_label:null};const {error}=await supabase.from('assessments').insert(payload);if(error){message('assessmentMessage',error.message,true);return;}e.target.reset();$('methodologyVersion').value='1.0';message('assessmentMessage','Assessment draft created. No score was generated.');await loadAssessments();});
+
+$('prepareTop20Assessments').addEventListener('click',async()=>{
+ const button=$('prepareTop20Assessments');
+ if(!currentUser){message('top20AssessmentMessage','Sign in with an authorized AhplaX staff account first.',true);return;}
+ if(!window.confirm('Prepare draft-only assessment records for the 20 Top 20 projects? No scores or reviewer decisions will be created.'))return;
+ button.disabled=true;button.textContent='Preparing draft assessments…';
+ message('top20AssessmentMessage','Loading Top 20 projects and existing assessment versions…');
+ const tickers=['BTC','ETH','USDT','USDC','BNB','XRP','SOL','FIGR_HELOC','TRX','AVAX','DOGE','LEO','XMR','DOT','POL','LINK','XLM','USDS','USDE','DAI'];
+ try{
+  const {data:projects,error:projectError}=await supabase.from('projects').select('id,name,ticker').in('ticker',tickers);
+  if(projectError)throw projectError;
+  if((projects||[]).length!==20)throw new Error('Expected 20 Top 20 projects; found '+(projects||[]).length+'. No assessment records were created.');
+  const {data:existing,error:existingError}=await supabase.from('assessments').select('id,project_id,version,status').in('project_id',projects.map(p=>p.id));
+  if(existingError)throw existingError;
+  let created=0,reused=0;
+  for(const project of projects){
+   const versions=(existing||[]).filter(a=>a.project_id===project.id);
+   const draft=versions.filter(a=>a.status==='draft').sort((a,b)=>b.version-a.version)[0];
+   if(draft){reused++;continue;}
+   const version=Math.max(0,...versions.map(a=>a.version||0))+1;
+   const payload={
+    project_id:project.id,version,status:'draft',methodology_version:'1.0',
+    summary:'Top 20 research assessment draft. Official primary-source discovery has started; indicator-level evidence mapping and independent review remain incomplete. No score is assigned.',
+    limitations:'All indicator ratings remain unknown until relevant, current, project-matched evidence is reviewed. A URL opening or an official project statement is not independent corroboration. No public Trust Score or publication approval is implied.',
+    prepared_by:currentUser.id,overall_score:null,evidence_coverage:null,confidence_label:null
+   };
+   const {data:inserted,error:insertError}=await supabase.from('assessments').insert(payload).select('id').single();
+   if(insertError)throw new Error(project.ticker+': '+insertError.message);
+   created++;
+  }
+  await loadAssessments();
+  const first=(await supabase.from('assessments').select('id,projects!inner(ticker)').in('projects.ticker',tickers).eq('status','draft').order('created_at',{ascending:true}).limit(1)).data?.[0];
+  if(first){$('indicatorAssessment').value=first.id;await loadIndicatorReviews(first.id);}
+  message('top20AssessmentMessage','Complete: '+created+' new draft assessment(s), '+reused+' existing draft(s) reused. Each selected assessment opens the 30-indicator checklist; all indicators remain Not reviewed until evidence-based staff review is submitted. No ratings, scores, evidence approvals, or publication were created.');
+ }catch(error){message('top20AssessmentMessage','Preparation stopped: '+(error.message||String(error))+'. Check created drafts before retrying.',true);}
+ finally{button.disabled=false;button.textContent='Prepare Top 20 draft assessments';}
+});
+
 async function loadRiskEvidence(assessmentId){const sel=$('riskEvidence');sel.replaceChildren(new Option('No linked evidence',''));if(!assessmentId)return;const {data:a}=await supabase.from('assessments').select('project_id').eq('id',assessmentId).maybeSingle();if(!a)return;const {data}=await supabase.from('evidence_sources').select('id,title,status').eq('project_id',a.project_id);(data||[]).forEach(x=>sel.add(new Option(x.title+' · '+x.status,x.id)));}
 $('riskAssessment').addEventListener('change',e=>loadRiskEvidence(e.target.value));
 $('riskForm').addEventListener('submit',async e=>{e.preventDefault();message('riskMessage','Saving risk finding…');const payload={assessment_id:$('riskAssessment').value,severity:$('riskSeverity').value,title:$('riskTitle').value.trim(),description:$('riskDescription').value.trim(),evidence_source_id:$('riskEvidence').value||null,status:'open'};const {error}=await supabase.from('risk_findings').insert(payload);if(error){message('riskMessage',error.message,true);return;}e.target.reset();message('riskMessage','Risk finding saved. It remains part of a draft assessment until reviewed and published.');});

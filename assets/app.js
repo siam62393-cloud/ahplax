@@ -4,13 +4,13 @@ const sidebar=document.getElementById('sidebar'),overlay=document.getElementById
 const labels={compare:'Compare Projects',watchlist:'Watchlist',dashboard:'Dashboard',explore:'Explore Projects',trust:'Trust Intelligence',risk:'Risk Analysis',tokenomics:'Tokenomics',unlocks:'Token Unlock Calendar',security:'Security & Audit',research:'Research',academy:'Alpha Academy',insights:'News & Insights',settings:'Settings',about:'About AhplaX',privacy:'Privacy Notice',terms:'Terms & Disclaimer'};
 const pages=[...document.querySelectorAll('.page')],links=[...document.querySelectorAll('[data-page]')];
 function closeMenu(){sidebar.classList.remove('open');overlay.classList.remove('show')}
-function go(id){if(!labels[id])return;pages.forEach(p=>p.classList.toggle('active',p.id===id));links.forEach(a=>a.classList.toggle('active',a.dataset.page===id));history.replaceState(null,'','#'+id);closeMenu();window.scrollTo({top:0,behavior:'smooth'})}
+function go(id,updateUrl=true){if(!labels[id])return;pages.forEach(p=>p.classList.toggle('active',p.id===id));links.forEach(a=>{const active=a.dataset.page===id;a.classList.toggle('active',active);if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(updateUrl&&location.hash!=='#'+id)history.pushState(null,'','#'+id);closeMenu();window.scrollTo({top:0,behavior:'smooth'})}
 links.forEach(a=>a.addEventListener('click',e=>{e.preventDefault();go(a.dataset.page)}));
 toggle?.addEventListener('click',()=>{sidebar.classList.toggle('open');overlay.classList.toggle('show')});
 overlay?.addEventListener('click',closeMenu);
 document.getElementById('moreButton')?.addEventListener('click',()=>{sidebar.classList.add('open');overlay.classList.add('show')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
-const hash=location.hash.slice(1);if(labels[hash])go(hash);
+window.addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(labels[id])go(id,false)});window.addEventListener('popstate',()=>{const id=location.hash.slice(1);if(labels[id])go(id,false)});const hash=location.hash.slice(1);if(labels[hash])go(hash,false);else go('dashboard',false);
 const money=n=>n==null?'—':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:n>=100?0:n>=1?2:6}).format(n);
 const compact=n=>n==null?'—':'$'+new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2}).format(n);
 const pct=n=>n==null?'—':(n>=0?'+':'')+n.toFixed(2)+'%';

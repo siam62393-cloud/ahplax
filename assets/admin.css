@@ -43,3 +43,7 @@
 .draft-preview-body h3{color:#fff;margin:0 0 8px}
 .draft-preview-body a{color:#c47a45}
 .publication-readiness .message{margin:4px 0 0;font-size:11px}
+
+.bulk-assessment-tools{margin:14px 0;padding:14px;border:1px solid #514033;border-radius:10px;background:#171411}
+.bulk-assessment-tools .muted{margin:8px 0 0;font-size:12px}
+.bulk-assessment-tools button:disabled{opacity:.6;cursor:wait}

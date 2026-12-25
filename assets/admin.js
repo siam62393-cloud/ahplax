@@ -893,32 +893,45 @@ async function loadSupplyClassifications(){
    supabase.from('projects').select('id,name,ticker').in('ticker',['BTC','ETH','USDT','USDC','BNB','XRP','SOL','FIGR_HELOC','TRX','AVAX','DOGE','LEO','XMR','DOT','POL','LINK','XLM','USDS','USDE','DAI'])
   ]);
   if(re||pe)throw new Error(re?.message||pe?.message||'Could not load classification records.');
-  const projectMap=new Map((projects||[]).map(p=>[p.id,p]));
   const categories=['emission','unlock','mint_burn'];
-  const counts={emission:0,unlock:0,mint_burn:0,pending:0,confirmed:0,unknown:0,missing:0};
-  (rows||[]).forEach(r=>{if(counts[r.classification_type]!==undefined)counts[r.classification_type]++;if(r.classification_status==='pending_review')counts.pending++;else if(r.classification_status==='confirmed')counts.confirmed++;else if(r.classification_status==='unknown'||r.classification_status==='not_applicable')counts.unknown++;if(!projectMap.has(r.project_id))counts.missing++;});
+  const rowMap=new Map((rows||[]).map(r=>[r.project_id+'|'+r.classification_type,r]));
+  const counts={emission:0,unlock:0,mint_burn:0,pending:0,confirmed:0,missing:0};
+  (rows||[]).forEach(r=>{if(counts[r.classification_type]!==undefined)counts[r.classification_type]++;if(r.classification_status==='pending_review')counts.pending++;else if(r.classification_status==='confirmed')counts.confirmed++;});
+  const expected=[];
+  (projects||[]).forEach(project=>categories.forEach(type=>{
+   const record=rowMap.get(project.id+'|'+type);
+   if(!record)counts.missing++;
+   expected.push({project,type,record:record||null});
+  }));
+  const missingProjects=Math.max(0,20-(projects||[]).length);
+  counts.missing+=missingProjects*3;
   summary.replaceChildren();
-  [['Emission',counts.emission],['Unlock',counts.unlock],['Mint-Burn',counts.mint_burn],['Pending review',counts.pending],['Confirmed',counts.confirmed],['Project missing',counts.missing]].forEach(([label,n])=>{const card=safeText('article','');card.append(safeText('span',label),safeText('b',String(n)));summary.append(card);});
+  [['Emission',counts.emission+'/20'],['Unlock',counts.unlock+'/20'],['Mint-Burn',counts.mint_burn+'/20'],['Pending review',counts.pending],['Confirmed',counts.confirmed],['Missing records',counts.missing]].forEach(([label,n])=>{const card=safeText('article','');card.append(safeText('span',label),safeText('b',String(n)));summary.append(card);});
   list.replaceChildren();
-  const sorted=(rows||[]).slice().sort((a,b)=>String(projectMap.get(a.project_id)?.ticker||'').localeCompare(String(projectMap.get(b.project_id)?.ticker||''))||categories.indexOf(a.classification_type)-categories.indexOf(b.classification_type));
-  if(!sorted.length){list.append(safeText('p','No supply classifications were returned. Apply migration 0034 and seed the Top 20 rows first.','muted'));}
-  for(const item of sorted){
-   const project=projectMap.get(item.project_id);
+  if(!projects?.length)list.append(safeText('p','No Top 20 project records returned. Check project ticker records and staff read permissions.','message error'));
+  expected.forEach(({project,type,record})=>{
    const card=safeText('article','','project-item');
-   const label=item.classification_type==='mint_burn'?'MINT-BURN':String(item.classification_type||'UNKNOWN').toUpperCase();
-   card.append(safeText('strong',(project?.ticker||'Unknown ticker')+' · '+(project?.name||'Project record missing')+' · '+label));
-   card.append(safeText('div','Status: '+String(item.classification_status||'unknown').replace(/_/g,' ').toUpperCase(),'project-meta'));
-   card.append(safeText('p',item.provisional_summary||'No provisional summary supplied.',''));
-   card.append(safeText('p',item.review_note||'No review note supplied.','muted'));
-   if(item.evidence_source_id){
-    card.append(safeText('div','Evidence source linked · Locator: '+(item.evidence_locator||'missing'),'project-meta'));
-    if(item.checked_at)card.append(safeText('small','Checked: '+new Date(item.checked_at).toLocaleString(),'muted'));
-    if(item.review_due_at)card.append(safeText('small','Review due: '+new Date(item.review_due_at).toLocaleString(),'muted'));
+   const label=type==='mint_burn'?'MINT-BURN':type.toUpperCase();
+   card.append(safeText('strong',(project.ticker||'Unknown ticker')+' · '+(project.name||'Unnamed project')+' · '+label));
+   if(!record){
+    card.append(safeText('div','MISSING CLASSIFICATION RECORD · Expected '+type+' row was not returned.','message error'));
+    card.append(safeText('p','Check classification seed data and the unique project/category constraint. No placeholder is written to the database.','muted'));
+    list.append(card);return;
+   }
+   card.append(safeText('div','Status: '+String(record.classification_status||'unknown').replace(/_/g,' ').toUpperCase(),'project-meta'));
+   card.append(safeText('p',record.provisional_summary||'No provisional summary supplied.',''));
+   card.append(safeText('p',record.review_note||'No review note supplied.','muted'));
+   if(record.evidence_source_id){
+    card.append(safeText('div','Evidence source linked · Locator: '+(record.evidence_locator||'missing'),'project-meta'));
+    if(record.checked_at)card.append(safeText('small','Checked: '+new Date(record.checked_at).toLocaleString(),'muted'));
+    if(record.review_due_at)card.append(safeText('small','Review due: '+new Date(record.review_due_at).toLocaleString(),'muted'));
+    if(!record.evidence_locator||!record.evidence_passage)card.append(safeText('p','Evidence is incomplete; do not confirm until locator and supporting passage are present.','message error'));
    }else card.append(safeText('small','No evidence linked — cannot be confirmed.','muted'));
    list.append(card);
-  }
-  message('supplyClassificationMessage','Loaded '+sorted.length+' of 60 expected classification records across '+new Set(sorted.map(x=>x.project_id)).size+' projects. '+counts.pending+' pending review; '+counts.confirmed+' confirmed.');
- }catch(err){list.replaceChildren(safeText('p','Classification load failed: '+(err?.message||String(err)),'message error'));message('supplyClassificationMessage','Could not load classifications.',true);}
+  });
+  if(missingProjects)list.append(safeText('p',missingProjects+' Top 20 project record(s) missing from projects query.','message error'));
+  message('supplyClassificationMessage','Loaded '+(rows||[]).length+' database rows for '+(projects||[]).length+' projects; rendered '+expected.length+' expected slots. '+counts.pending+' pending, '+counts.confirmed+' confirmed, '+counts.missing+' missing.');
+ }catch(err){list.replaceChildren(safeText('p','Classification load failed: '+(err?.message||String(err)),'message error'));message('supplyClassificationMessage','Could not load classifications. Check sign-in, staff role and table SELECT policy.',true);}
  finally{button.disabled=false;button.textContent='Refresh classifications';}
 }
 $('refreshSupplyClassifications')?.addEventListener('click',loadSupplyClassifications);

@@ -10,7 +10,7 @@ assert.match(html,/data-chart-days="30"/);
 assert.match(html,/Bitcoin reference price · USD/);
 assert.match(js,/coins\/bitcoin\/market_chart\?vs_currency=usd&days=/);
 assert.match(js,/Array\.isArray\(payload\.prices\)/);
-assert.match(js,/Historical chart is temporarily unavailable/);
+assert.match(js,/Historical market data is temporarily unavailable/);
 assert.match(js,/No sample price data is shown/);
 assert.match(js,/loadHistoricalMarketChart\(7\)/);
 assert.match(js,/setAttribute\('d',path\)/);

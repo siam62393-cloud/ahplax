@@ -1,0 +1,16 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const html=fs.readFileSync('admin/index.html','utf8');
+const js=fs.readFileSync('assets/admin.js','utf8');
+const migration=fs.readFileSync('supabase/migrations/0035_supply_classification_admin_read.sql','utf8');
+for(const id of ['supplyClassificationPanel','supplyClassificationSummary','supplyClassificationList','refreshSupplyClassifications','supplyClassificationMessage'])assert.match(html,new RegExp('id="'+id+'"'));
+assert.match(html,/Emission, Unlock & Mint-Burn classifications/);
+assert.match(js,/async function loadSupplyClassifications\(\)/);
+assert.match(js,/from\('project_supply_classifications'\)/);
+assert.match(js,/classification_type,classification_status,provisional_summary/);
+assert.match(js,/await loadSupplyClassifications\(\)/);
+assert.match(js,/No evidence linked — cannot be confirmed/);
+assert.match(migration,/grant select on table public\.project_supply_classifications to authenticated/i);
+assert.match(migration,/profile\.role in \('admin','reviewer'\)/i);
+assert.doesNotMatch(migration,/grant .* to anon/i);
+console.log('PASS: Top 20 supply classification Admin Panel contract');

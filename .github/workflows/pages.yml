@@ -43,6 +43,8 @@ jobs:
         run: node scripts/test-public-claim-ledger.mjs
       - name: Test private draft preview and publication readiness
         run: node scripts/test-draft-publication-readiness.mjs
+      - name: Test Top 20 assessment draft preparation
+        run: node scripts/test-top20-assessment-prep.mjs
       - name: Test authenticated bulk claim importer
         run: node scripts/test-bulk-claim-import.mjs
       - name: Test Top 20 ownership panel loading and fallbacks

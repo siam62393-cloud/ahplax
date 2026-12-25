@@ -175,31 +175,90 @@ async function loadTop20Ownership(){
 $('refreshTop20Ownership').addEventListener('click',loadTop20Ownership);
 
 async function loadProjects() {
-  $('projectsList').replaceChildren(safeText('p','Loading projects…','muted'));
-  const { data, error } = await supabase.from('projects').select('id,name,slug,ticker,status,updated_at').order('updated_at',{ascending:false}).limit(100);
-  if (error) { $('projectsList').replaceChildren(safeText('p',error.message,'message error')); return; }
-  $('projectCount').textContent = data.length;
-  $('draftCount').textContent = data.filter(p=>p.status==='draft').length;
-  $('publishedCount').textContent = data.filter(p=>p.status==='published').length;
-  await loadEvidenceFreshness();
-  await loadTop20Ownership();
-  const list=$('projectsList'); list.replaceChildren();
-  if (!data.length) list.append(safeText('p','No projects yet. Add the first reviewed project record.','muted'));
-  for (const project of data) {
-    const card=safeText('article','', 'project-item');
-    card.append(safeText('strong',project.name));
-    const meta=safeText('div','', 'project-meta');
-    meta.append(safeText('span',project.ticker || 'No ticker'),safeText('span','/'+project.slug),safeText('span',project.status,'status'));
+  const list=$('projectsList');
+  list.replaceChildren(safeText('p','Loading projects and publication readiness…','muted'));
+  const {data,error}=await supabase.from('projects')
+    .select('id,name,slug,ticker,status,updated_at,website_url,chain,description')
+    .order('updated_at',{ascending:false}).limit(100);
+  if(error){list.replaceChildren(safeText('p',error.message,'message error'));return;}
+  $('projectCount').textContent=data.length;
+  $('draftCount').textContent=data.filter(p=>p.status==='draft').length;
+  $('publishedCount').textContent=data.filter(p=>p.status==='published').length;
+  await Promise.all([loadEvidenceFreshness(),loadTop20Ownership()]);
+  list.replaceChildren();
+  if(!data.length){list.append(safeText('p','No projects yet. Add the first reviewed project record.','muted'));return;}
+
+  const projectIds=data.map(p=>p.id);
+  const [assessmentResult,evidenceResult,claimResult]=await Promise.all([
+    supabase.from('assessments').select('id,project_id,status,overall_score,last_verified_at').in('project_id',projectIds),
+    supabase.from('evidence_sources').select('id,project_id,status,review_due_at').in('project_id',projectIds),
+    supabase.from('research_claims').select('id,project_id,status,review_due_at').in('project_id',projectIds)
+  ]);
+  const loadErrors=[assessmentResult.error,evidenceResult.error,claimResult.error].filter(Boolean);
+  if(loadErrors.length){
+    list.append(safeText('p','Publication readiness could not be fully calculated: '+loadErrors.map(x=>x.message).join(' · '),'message error'));
+  }
+  const assessments=assessmentResult.data||[],evidence=evidenceResult.data||[],claims=claimResult.data||[];
+  const assessmentIds=assessments.map(a=>a.id);
+  let indicators=[];
+  if(assessmentIds.length){
+    const result=await supabase.from('assessment_indicator_reviews')
+      .select('assessment_id,evidence_source_id').in('assessment_id',assessmentIds);
+    if(result.error)list.append(safeText('p','Indicator review check unavailable: '+result.error.message,'message error'));
+    else indicators=result.data||[];
+  }
+  const evidenceById=new Map(evidence.map(e=>[e.id,e]));
+  const now=Date.now();
+  for(const project of data){
+    const card=safeText('article','','project-item');
+    card.append(safeText('strong',project.name||'Unnamed project'));
+    const meta=safeText('div','','project-meta');
+    meta.append(safeText('span',project.ticker||'No ticker'),safeText('span','/'+(project.slug||'')),safeText('span',project.status||'unknown','status'));
     card.append(meta);
-    if(currentProfileRole==='admin' && project.status==='draft'){
-      const publishProject=document.createElement('button');publishProject.type='button';publishProject.className='secondary';publishProject.textContent='Mark project profile as public';
-      publishProject.addEventListener('click',async()=>{
-        if(!window.confirm('Make this project profile public? This does not publish a Trust Score.'))return;
-        const {error}=await supabase.from('projects').update({status:'published'}).eq('id',project.id).eq('status','draft');
-        if(error){window.alert(error.message);return;}await loadProjects();
+
+    const projectEvidence=evidence.filter(e=>e.project_id===project.id);
+    const currentVerifiedEvidence=projectEvidence.filter(e=>e.status==='verified'&&e.review_due_at&&new Date(e.review_due_at).getTime()>now);
+    const projectAssessments=assessments.filter(a=>a.project_id===project.id&&a.status==='published');
+    const currentCompleteAssessments=projectAssessments.filter(a=>{
+      const rows=indicators.filter(i=>i.assessment_id===a.id);
+      return rows.length===30&&rows.every(i=>{
+        const source=evidenceById.get(i.evidence_source_id);
+        return source&&source.project_id===project.id&&source.status==='verified'&&source.review_due_at&&new Date(source.review_due_at).getTime()>now;
       });
-      card.append(publishProject);
+    });
+    const currentVerifiedClaims=claims.filter(c=>c.project_id===project.id&&c.status==='verified'&&c.review_due_at&&new Date(c.review_due_at).getTime()>now);
+    const readiness=safeText('div','','publication-readiness');
+    readiness.append(safeText('strong','Publication readiness'));
+    const checks=[
+      ['Project record',!!project.name&&!!project.slug,'Project identity and slug recorded'],
+      ['Current verified evidence',currentVerifiedEvidence.length>0, currentVerifiedEvidence.length+' current verified source record(s)'],
+      ['Published assessment',projectAssessments.length>0,projectAssessments.length+' published assessment(s)'],
+      ['Complete assessment evidence',currentCompleteAssessments.length>0,currentCompleteAssessments.length+' assessment(s) with 30 current evidence-backed indicator reviews']
+    ];
+    checks.forEach(([label,pass,detail])=>{
+      const row=safeText('div','','readiness-check');
+      row.append(safeText('span',(pass?'✓ ':'○ ')+label),safeText('small',detail));
+      readiness.append(row);
+    });
+    readiness.append(safeText('p',currentVerifiedClaims.length+' current verified claim(s) with supporting passages are available for public claim display. Claims are an additional evidence layer, not a substitute for assessment review.','muted'));
+    const canProceed=checks.every(x=>x[1]);
+    readiness.append(safeText('p',canProceed?'READY FOR HUMAN PUBLICATION REVIEW · This panel does not publish automatically.':'NOT READY · Resolve the checks above before publication review.','message '+(canProceed?'success':'')));
+    card.append(readiness);
+
+    const preview=document.createElement('details');
+    preview.className='draft-preview';
+    const summary=document.createElement('summary');summary.textContent='Preview profile content';preview.append(summary);
+    const body=safeText('div','','draft-preview-body');
+    body.append(safeText('h3',project.name||'Untitled project'));
+    if(project.ticker)body.append(safeText('p','Ticker: '+project.ticker));
+    if(project.chain)body.append(safeText('p','Network: '+project.chain));
+    body.append(safeText('p',project.description||'No project description supplied.'));
+    if(project.website_url){
+      try{const url=new URL(project.website_url);if(['https:','http:'].includes(url.protocol)){const link=document.createElement('a');link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open project website ↗';body.append(link);}}
+      catch{body.append(safeText('small','Website URL is invalid.','muted'));}
     }
+    body.append(safeText('small','Preview only · private Admin view · not published','muted'));
+    preview.append(body);card.append(preview);
     list.append(card);
   }
 }

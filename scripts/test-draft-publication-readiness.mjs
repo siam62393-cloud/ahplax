@@ -1,0 +1,17 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const admin=fs.readFileSync('assets/admin.js','utf8');
+const publicResearch=fs.readFileSync('research/research.js','utf8');
+const html=fs.readFileSync('admin/index.html','utf8');
+assert.match(admin,/async function loadProjects\(\)/,'Admin project loader exists');
+assert.match(admin,/Preview profile content/,'Admin includes a private draft preview');
+assert.match(admin,/Publication readiness/,'Admin includes publication readiness');
+assert.match(admin,/rows\.length===30/,'Readiness requires all 30 indicator reviews');
+assert.match(admin,/source\.status==='verified'/,'Readiness requires verified evidence');
+assert.match(admin,/source\.review_due_at/,'Readiness checks evidence freshness');
+assert.match(admin,/does not publish automatically/,'Readiness does not auto-publish');
+assert.doesNotMatch(admin,/Mark project profile as public/,'Unsafe one-click project publication control removed');
+assert.match(html,/id="projectsList"/,'Admin project list remains present');
+assert.match(publicResearch,/\.eq\('status','published'\)/,'Public library remains restricted to published records');
+assert.match(publicResearch,/No published research is available yet/,'Public empty state remains honest when no records are published');
+console.log('PASS: private draft preview and publication readiness checks; public publication gate preserved.');

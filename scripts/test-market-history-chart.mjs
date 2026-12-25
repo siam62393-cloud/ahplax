@@ -16,4 +16,4 @@ assert.match(js,/loadHistoricalMarketChart\(7\)/);
 assert.match(js,/setAttribute\('d',path\)/);
 assert.match(css,/\.chart-area svg\{display:block/);
 assert.match(css,/#marketChartMessage\[hidden\]\{display:none\}/);
-console.log('PASS: CoinGecko historical chart markup, ranges, data validation, error state and responsive rendering.');
+assert.match(js,/api\\.kraken\\.com\\/0\\/public\\/OHLC/);\nassert.match(js,/Showing the last successfully loaded chart/);\nconsole.log('PASS: CoinGecko historical chart markup, ranges, data validation, error state and responsive rendering.');

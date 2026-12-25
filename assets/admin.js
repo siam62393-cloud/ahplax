@@ -653,11 +653,11 @@ $('prepareTop20Assessments').addEventListener('click',async()=>{
   if((projects||[]).length!==20)throw new Error('Expected 20 Top 20 projects; found '+(projects||[]).length+'. No assessment records were created.');
   const {data:existing,error:existingError}=await supabase.from('assessments').select('id,project_id,version,status').in('project_id',projects.map(p=>p.id));
   if(existingError)throw existingError;
-  let created=0,reused=0;
+  let created=0,reused=0,firstDraftId=null;
   for(const project of projects){
    const versions=(existing||[]).filter(a=>a.project_id===project.id);
    const draft=versions.filter(a=>a.status==='draft').sort((a,b)=>b.version-a.version)[0];
-   if(draft){reused++;continue;}
+   if(draft){reused++;firstDraftId=firstDraftId||draft.id;continue;}
    const version=Math.max(0,...versions.map(a=>a.version||0))+1;
    const payload={
     project_id:project.id,version,status:'draft',methodology_version:'1.0',
@@ -667,11 +667,10 @@ $('prepareTop20Assessments').addEventListener('click',async()=>{
    };
    const {data:inserted,error:insertError}=await supabase.from('assessments').insert(payload).select('id').single();
    if(insertError)throw new Error(project.ticker+': '+insertError.message);
-   created++;
+   created++;firstDraftId=firstDraftId||inserted.id;
   }
   await loadAssessments();
-  const first=(await supabase.from('assessments').select('id,projects!inner(ticker)').in('projects.ticker',tickers).eq('status','draft').order('created_at',{ascending:true}).limit(1)).data?.[0];
-  if(first){$('indicatorAssessment').value=first.id;await loadIndicatorReviews(first.id);}
+  if(firstDraftId){$('indicatorAssessment').value=firstDraftId;await loadIndicatorReviews(firstDraftId);}
   message('top20AssessmentMessage','Complete: '+created+' new draft assessment(s), '+reused+' existing draft(s) reused. Each selected assessment opens the 30-indicator checklist; all indicators remain Not reviewed until evidence-based staff review is submitted. No ratings, scores, evidence approvals, or publication were created.');
  }catch(error){message('top20AssessmentMessage','Preparation stopped: '+(error.message||String(error))+'. Check created drafts before retrying.',true);}
  finally{button.disabled=false;button.textContent='Prepare Top 20 draft assessments';}

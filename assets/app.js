@@ -170,19 +170,36 @@ loadUnlockCalendar();
 let marketChartDays=7;
 let marketChartRequest=0;
 const chartMoney=value=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:value>=1000?0:2,notation:value>=1000000?'compact':'standard'}).format(value);
+async function getHistoricalChartPoints(days){
+ const cg=await fetch('https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days='+days,{headers:{accept:'application/json'}});
+ if(cg.ok){
+  const payload=await cg.json();
+  const points=Array.isArray(payload.prices)?payload.prices.filter(p=>Array.isArray(p)&&Number.isFinite(Number(p[0]))&&Number.isFinite(Number(p[1]))&&Number(p[1])>0):[];
+  if(points.length>=2)return {points,provider:'CoinGecko'};
+ }
+ // Independent public fallback if CoinGecko is rate-limited or unavailable.
+ const interval=days===1?60:days===7?240:1440;
+ const kraken=await fetch('https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval='+interval,{headers:{accept:'application/json'}});
+ if(!kraken.ok)throw new Error('Market data providers unavailable');
+ const data=await kraken.json();
+ if(data.error?.length)throw new Error(data.error.join(', '));
+ const key=Object.keys(data.result||{}).find(k=>k!=='last');
+ const candles=key?data.result[key]:null;
+ if(!Array.isArray(candles))throw new Error('No fallback candle data');
+ const points=candles.slice(0,-1).map(c=>[Number(c[0])*1000,Number(c[4])]).filter(p=>Number.isFinite(p[0])&&Number.isFinite(p[1])&&p[1]>0);
+ if(points.length<2)throw new Error('Insufficient fallback price history');
+ return {points,provider:'Kraken'};
+}
 async function loadHistoricalMarketChart(days=marketChartDays){
  const request=++marketChartRequest;
  const message=document.getElementById('marketChartMessage'),line=document.getElementById('marketChartLine'),area=document.getElementById('marketChartArea'),yAxis=document.getElementById('marketChartY'),xAxis=document.getElementById('marketChartX'),stamp=document.getElementById('marketChartStamp');
  if(!message||!line||!area||!yAxis||!xAxis)return;
- message.hidden=false;message.textContent='Loading Bitcoin historical data…';line.setAttribute('d','');area.setAttribute('d','');
+ const hadChart=!!line.getAttribute('d');
+ if(!hadChart){message.hidden=false;message.textContent='Loading historical Bitcoin data…'}
  try{
-  const response=await fetch('https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days='+days,{headers:{accept:'application/json'}});
-  if(!response.ok)throw new Error('HTTP '+response.status);
-  const payload=await response.json();
+  const result=await getHistoricalChartPoints(days);
   if(request!==marketChartRequest)return;
-  const points=Array.isArray(payload.prices)?payload.prices.filter(p=>Array.isArray(p)&&Number.isFinite(Number(p[0]))&&Number.isFinite(Number(p[1]))&&Number(p[1])>0):[];
-  if(points.length<2)throw new Error('Insufficient historical points');
-  const values=points.map(p=>Number(p[1])),low=Math.min(...values),high=Math.max(...values),spread=high-low||high*.01||1,pad=spread*.12,min=low-pad,max=high+pad;
+  const points=result.points,values=points.map(p=>Number(p[1])),low=Math.min(...values),high=Math.max(...values),spread=high-low||high*.01||1,pad=spread*.12,min=low-pad,max=high+pad;
   const coords=points.map((p,i)=>({x:i/(points.length-1)*900,y:238-((Number(p[1])-min)/(max-min))*220}));
   const path=coords.map((p,i)=>(i?'L':'M')+p.x.toFixed(2)+' '+p.y.toFixed(2)).join(' ');
   line.setAttribute('d',path);area.setAttribute('d',path+' L 900 250 L 0 250 Z');
@@ -190,18 +207,23 @@ async function loadHistoricalMarketChart(days=marketChartDays){
   for(let i=0;i<4;i++){const value=max-(max-min)*i/3,label=document.createElement('span');label.textContent=chartMoney(value);yAxis.append(label)}
   const fmt=t=>new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',...(days===1?{hour:'numeric'}:{})}).format(new Date(t));
   xAxis.replaceChildren();const first=document.createElement('span'),last=document.createElement('span');first.textContent=fmt(points[0][0]);last.textContent=fmt(points[points.length-1][0]);xAxis.append(first,last);
+  marketChartDays=days;
+  document.querySelectorAll('[data-chart-days]').forEach(b=>{const active=Number(b.dataset.chartDays)===days;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active))});
   message.hidden=true;
-  if(stamp)stamp.textContent='Source: CoinGecko · Bitcoin (BTC) historical price in USD · '+points.length+' data points · Last refreshed '+new Date().toLocaleTimeString()+'. Data may be delayed.';
+  if(stamp)stamp.textContent='Source: '+result.provider+' · Bitcoin (BTC) historical price in USD · '+points.length+' data points · Last refreshed '+new Date().toLocaleTimeString()+'. Data may be delayed.';
  }catch(error){
   if(request!==marketChartRequest)return;
-  message.hidden=false;message.textContent='Historical chart is temporarily unavailable (network, rate limit or provider response). No sample price data is shown.';
-  if(stamp)stamp.textContent='Source: CoinGecko · Historical data unavailable. Please retry later.';
+  if(hadChart&&line.getAttribute('d')){
+   message.hidden=true;
+   if(stamp)stamp.textContent='Historical data refresh failed. Showing the last successfully loaded chart; selected range was not changed.';
+  }else{
+   message.hidden=false;message.textContent='Historical market data is temporarily unavailable from CoinGecko and the fallback provider. No sample price data is shown.';
+   if(stamp)stamp.textContent='Historical data unavailable. Please retry later.';
+  }
  }
 }
 document.querySelectorAll('[data-chart-days]').forEach(button=>button.addEventListener('click',()=>{
  const days=Number(button.dataset.chartDays);if(![1,7,30].includes(days))return;
- marketChartDays=days;
- document.querySelectorAll('[data-chart-days]').forEach(b=>{const active=b===button;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active))});
  loadHistoricalMarketChart(days);
 }));
 async function loadMarket(){

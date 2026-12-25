@@ -100,7 +100,7 @@ function search(v){const q=v.trim().toLowerCase();if(!q)return;const match=Objec
 let verifiedUnlockEvents=[],unlockCalendarMonth=new Date(),selectedUnlockDate=null;
 const unlockDateKey=value=>String(value||'').slice(0,10);
 const unlockDateObj=value=>{const k=unlockDateKey(value);if(!/^\d{4}-\d{2}-\d{2}$/.test(k))return null;const [y,m,d]=k.split('-').map(Number);const dt=new Date(Date.UTC(y,m-1,d));return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d?dt:null};
-const unlockFmtAmount=value=>{const raw=String(value??'').trim();if(!/^\\d+(?:\\.\\d+)?$/.test(raw))return '—';const [whole,fraction='']=raw.split('.');const grouped=BigInt(whole).toLocaleString('en-US');return fraction?grouped+'.'+fraction:grouped};
+const unlockFmtAmount=value=>{const raw=String(value??'').trim();if(!/^\d+(?:\.\d+)?$/.test(raw))return '—';const [whole,fraction='']=raw.split('.');const grouped=BigInt(whole).toLocaleString('en-US');return fraction?grouped+'.'+fraction:grouped};
 const unlockFmtDate=value=>{const d=unlockDateObj(value);return d?new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}).format(d):'Date unavailable'};
 function unlockRecordIsEligible(e){
  if(!e||typeof e!=='object')return false;

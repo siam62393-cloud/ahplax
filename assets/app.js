@@ -178,8 +178,9 @@ async function getHistoricalChartPoints(days){
   if(points.length>=2)return {points,provider:'CoinGecko'};
  }
  // Independent public fallback if CoinGecko is rate-limited or unavailable.
- const interval=days===1?60:days===7?240:1440;
- const kraken=await fetch('https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval='+interval,{headers:{accept:'application/json'}});
+ const interval=days===1?5:days===7?60:240;
+ const since=Math.floor(Date.now()/1000-days*86400);
+ const kraken=await fetch('https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval='+interval+'&since='+since,{headers:{accept:'application/json'}});
  if(!kraken.ok)throw new Error('Market data providers unavailable');
  const data=await kraken.json();
  if(data.error?.length)throw new Error(data.error.join(', '));

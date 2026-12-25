@@ -233,6 +233,7 @@ async function loadMarket(){
  }
 }
 loadMarket();
+loadHistoricalMarketChart(7);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastLoaded>300000)loadMarket()});
 setInterval(()=>{if(!document.hidden)loadMarket()},300000);
 })();

@@ -48,7 +48,11 @@ async function verifyAdmin(user) {
   const {data:leadAssignment} = await supabase.from('research_lead_assignments').select('user_id').eq('user_id',user.id).maybeSingle();
   currentIsResearchLead = !!leadAssignment;
   $('welcomeName')?.replaceChildren(safeText('span', profile.display_name || user.email || 'Administrator'));
-  show(dashboard); await loadProjects();
+  show(dashboard);
+  await loadProjects();
+  // Load these panels directly after staff authorization; do not rely on a late verifyAdmin wrapper.
+  $('importTokenUnlockCandidates').hidden = profile.role !== 'admin';
+  await Promise.all([loadSupplyClassifications(), loadTokenUnlockCandidates()]);
 }
 $('loginForm').addEventListener('submit', async e => {
   e.preventDefault(); message('loginMessage', 'Signing in…');
@@ -1106,8 +1110,4 @@ async function importTokenUnlockCandidateFeed(){
 function insertedCount(data){return Array.isArray(data)?data.length:0;}
 $('refreshTokenUnlockCandidates')?.addEventListener('click',loadTokenUnlockCandidates);
 $('importTokenUnlockCandidates')?.addEventListener('click',importTokenUnlockCandidateFeed);
-const previousVerifyAdminForUnlock=verifyAdmin;
-verifyAdmin=async function(user){
- await previousVerifyAdminForUnlock(user);
- if(dashboard&&!dashboard.hidden&&['admin','reviewer'].includes(currentProfileRole)){ $('importTokenUnlockCandidates').hidden=currentProfileRole!=='admin'; await loadSupplyClassifications(); await loadTokenUnlockCandidates(); }
-};
+

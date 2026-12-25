@@ -31,3 +31,15 @@
 #tokenUnlockReviewPanel .candidate-warning{color:#e6b27e}
 #tokenUnlockReviewPanel .candidate-approved{color:#9bd3a8}
 @media(max-width:640px){#tokenUnlockReviewPanel .candidate-grid{grid-template-columns:1fr}#tokenUnlockReviewPanel .panel-head{align-items:flex-start;flex-direction:column}}
+
+/* Private draft preview and publication-readiness panel */
+.publication-readiness{margin:12px 0;padding:13px;border:1px solid #514033;border-radius:10px;background:#171411;display:grid;gap:8px}
+.publication-readiness>strong{color:#e6d3bd;font-size:13px}
+.readiness-check{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid #342b24;font-size:12px}
+.readiness-check small{color:#b9b1a9}
+.draft-preview{margin-top:10px;border:1px solid #514033;border-radius:9px;padding:10px 12px;background:#201c18}
+.draft-preview summary{cursor:pointer;color:#e6d3bd;font-weight:700;font-size:12px}
+.draft-preview-body{padding:12px 2px 2px;color:#b9b1a9;font-size:13px;line-height:1.6}
+.draft-preview-body h3{color:#fff;margin:0 0 8px}
+.draft-preview-body a{color:#c47a45}
+.publication-readiness .message{margin:4px 0 0;font-size:11px}

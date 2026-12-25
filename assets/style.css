@@ -135,3 +135,17 @@ button:disabled{cursor:not-allowed}
 .unlock-refresh:disabled{opacity:.55;cursor:wait}
 .unlock-clear-filter{margin:0 0 10px}
 #unlockCalendarHeadingNote{margin:0 0 10px}
+
+/* Live CoinGecko historical chart */
+.chart-controls{align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.chart-controls>div{display:flex;gap:4px}
+.chart-controls button{border:1px solid #403329;background:#171411;color:#b9b1a9;border-radius:16px;padding:5px 11px;font-size:10px;cursor:pointer}
+.chart-controls button.selected,.chart-controls button[aria-pressed="true"]{background:#c47a45;border-color:#c47a45;color:#17100b;font-weight:800}
+.chart-y{min-width:62px;font-size:9px;color:#b9b1a9}
+.chart-area{min-width:0;overflow:hidden}
+.chart-area svg{display:block;position:absolute;inset:0 0 22px;width:100%;height:calc(100% - 22px);opacity:1;z-index:0}
+.chart-message{padding:12px;max-width:88%;text-align:center;line-height:1.55;background:#0c0c0ccc;border-radius:7px}
+#marketChartMessage[hidden]{display:none}
+.chart-x{font-size:9px}
+#marketChartStamp{margin-top:8px}
+@media(max-width:700px){.chart-controls{align-items:flex-start}.chart-controls>div{margin-left:auto}.chart-y{min-width:58px;font-size:8px}.chart-placeholder{height:190px}.chart-area svg{height:calc(100% - 22px)}}

@@ -1,0 +1,17 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const html=fs.readFileSync('admin/index.html','utf8');
+const js=fs.readFileSync('assets/admin.js','utf8');
+const audit=fs.readFileSync('docs/TOP20_PRIMARY_SOURCE_REVIEW_2026-12-25.md','utf8');
+assert.match(html,/id="prepareTop20Assessments"/);
+assert.match(js,/const tickers=\['BTC','ETH','USDT','USDC','BNB','XRP','SOL','FIGR_HELOC','TRX','AVAX','DOGE','LEO','XMR','DOT','POL','LINK','XLM','USDS','USDE','DAI'\]/);
+assert.match(js,/prepared_by:currentUser\.id/);
+assert.match(js,/overall_score:null,evidence_coverage:null,confidence_label:null/);
+assert.match(js,/status:'draft'/);
+assert.match(js,/await loadIndicatorReviews\(firstDraftId\)/);
+assert.doesNotMatch(js,/rating:\s*[0-4](?:[,}])/,'Bulk draft preparation must not invent ratings');
+assert.match(audit,/All linked Supabase/);
+assert.match(audit,/FIGR_HELOC/);
+assert.match(audit,/USDE/);
+assert.match(audit,/Do not mark a source/);
+console.log('PASS: Top 20 authenticated draft preparation, no fabricated scores, source-audit caveats.');
